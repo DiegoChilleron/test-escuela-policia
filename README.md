@@ -21,6 +21,13 @@ Sigue el formato de las pruebas oficiales de la Escala Básica:
 
 El progreso se guarda en el `localStorage` del navegador, solo en ese dispositivo.
 
+## En el móvil
+
+- Pensada para usarse con una mano: los botones de cada pregunta van en una barra fija abajo.
+- En examen se desliza a izquierda o derecha para cambiar de pregunta, se pueden marcar dudosas y el botón de cuadrícula muestra todas las respuestas.
+- Si sales a mitad de un test, puedes continuarlo desde el inicio. En examen el tiempo sigue corriendo.
+- Modo oscuro automático, funciona sin conexión y se puede añadir a la pantalla de inicio como una app.
+
 ## Contenido
 
 Aplicaciones Informáticas I:
@@ -35,7 +42,7 @@ Las preguntas salen de las guías de estudio de cada unidad. Incluyen las de aut
 
 ## Usarla
 
-Es HTML, CSS y JavaScript sin dependencias ni compilación. Se puede abrir `index.html` directamente o servirla con GitHub Pages.
+Es HTML, CSS y JavaScript sin dependencias ni compilación. Las tipografías (Atkinson Hyperlegible Next y Bricolage Grotesque, licencia OFL) van en `fonts/`. Se puede abrir `index.html` directamente o servirla con GitHub Pages.
 
 ## Añadir preguntas
 

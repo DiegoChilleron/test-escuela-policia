@@ -5,31 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Test ENP · Preparación de exámenes</title>
   <meta name="description" content="Tests de práctica para preparar los exámenes del curso de la Escuela Nacional de Policía. Herramienta no oficial.">
-  <meta name="theme-color" content="#0f2742">
+  <meta name="theme-color" content="#14213a">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Test ENP">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/icono.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="img/icono.svg">
+  <link rel="apple-touch-icon" href="img/icono-180.png">
+  <link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <button class="brand" type="button" data-accion="inicio" aria-label="Ir al inicio">
-      <img src="img/icono.svg" alt="" width="28" height="28">
-      <span>Test ENP</span>
-    </button>
-    <div class="topbar-extra" id="topbar-extra"></div>
-  </header>
+  <div id="app"></div>
 
-  <main id="app" tabindex="-1"></main>
-
-  <div class="modal" id="modal" hidden>
-    <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
-      <h2 id="modal-titulo"></h2>
-      <p id="modal-texto"></p>
-      <div class="modal-botones">
-        <button type="button" class="btn btn-sec" id="modal-cancelar">Cancelar</button>
-        <button type="button" class="btn" id="modal-aceptar">Aceptar</button>
-      </div>
+  <div class="hoja" id="hoja" hidden>
+    <div class="hoja-caja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo" tabindex="-1">
+      <div class="hoja-asa" aria-hidden="true"></div>
+      <div id="hoja-contenido"></div>
     </div>
   </div>
 

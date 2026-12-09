@@ -1,26 +1,35 @@
 (() => {
   "use strict";
 
-  /* ---------- Datos y persistencia ---------- */
+  /* =========================================================
+     Configuración
+     ========================================================= */
 
   const CLAVE = "test-enp-v1";
+  const CLAVE_SESION = "test-enp-sesion";
   const LETRAS = ["a", "b", "c", "d", "e", "f"];
-  const SEG_POR_PREGUNTA = 30; // ritmo de las pruebas oficiales: 100 preguntas en 50 minutos
-  const PREGUNTAS_EXAMEN = 30; // examen de Aplicaciones Informáticas I
+  const SEG_POR_PREGUNTA = 30;   // ritmo de las pruebas oficiales: 100 preguntas en 50 minutos
+  const PREGUNTAS_EXAMEN = 30;   // examen de Aplicaciones Informáticas I
   const OPCIONES_NUM = [10, 20, 30, 50];
 
   const temas = [...window.BANCO.temas].sort((x, y) => (x.numero ?? 0) - (y.numero ?? 0));
   const preguntasPorId = new Map();
   temas.forEach((t) => t.preguntas.forEach((p) => preguntasPorId.set(p.id, p)));
+  const totalBanco = preguntasPorId.size;
+  const asignaturas = [...new Set(temas.map((t) => t.asignatura || "General"))];
+
+  /* =========================================================
+     Persistencia
+     ========================================================= */
 
   const guardado = cargar();
 
   function cargar() {
     const base = {
       stats: {},        // idPregunta -> { ok, ko, racha, ultima }
-      fallos: [],       // ids de preguntas pendientes de repasar
+      fallos: [],       // ids pendientes de repasar
       historial: [],    // últimos exámenes
-      excluidos: [],    // temas desmarcados (los temas nuevos entran marcados)
+      excluidos: [],    // temas desmarcados (los nuevos entran marcados)
       ajustes: { num: PREGUNTAS_EXAMEN, tiempo: true, penalizar: true, barajarOpciones: true }
     };
     try {
@@ -46,14 +55,15 @@
     guardado.stats[id] = s;
     const i = guardado.fallos.indexOf(id);
     if (!acierto && i === -1) guardado.fallos.push(id);
-    // Sale de "fallos" cuando se acierta 2 veces seguidas
+    // Sale de "fallos" al acertarla 2 veces seguidas
     if (acierto && i !== -1 && s.racha >= 2) guardado.fallos.splice(i, 1);
   }
 
-  /* ---------- Utilidades ---------- */
+  /* =========================================================
+     Utilidades
+     ========================================================= */
 
   const $app = document.getElementById("app");
-  const $extra = document.getElementById("topbar-extra");
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
@@ -68,13 +78,13 @@
     return a;
   }
 
-  // No se barajan opciones que dependen de su posición ("ambas son correctas", "a y b"...)
+  // No se barajan opciones que dependen de su posición ("Todas son correctas", "a) y b)"...)
   const DEPENDE_ORDEN = /^(ambas|todas|ninguna)\b|anteriores son|[abc]\)\s*y\s*[abc]\)/i;
 
   function prepararPregunta(p, barajarOpc) {
     let orden = p.opciones.map((_, i) => i);
     if (barajarOpc && !p.opciones.some((o) => DEPENDE_ORDEN.test(o))) orden = barajar(orden);
-    return { p, orden, respuesta: null, corregida: false };
+    return { p, orden, respuesta: null, corregida: false, dudosa: false };
   }
 
   const fmtTiempo = (s) => {
@@ -82,185 +92,320 @@
     const m = Math.floor(s / 60);
     return `${m}:${String(s % 60).padStart(2, "0")}`;
   };
-
+  const fmtMin = (s) => `${Math.round(s / 60)} min`;
   const fmtNota = (n) => n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const fmtFecha = (t) => new Date(t).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const fmtNotaCorta = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 1 });
+  const fmtFecha = (t) => new Date(t).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
-  function dominioTema(t) {
+  const vibrar = (patron) => { try { navigator.vibrate && navigator.vibrate(patron); } catch { /* no soportado */ } };
+
+  function dominio(preguntas) {
     let vistas = 0, dominadas = 0;
-    t.preguntas.forEach((p) => {
+    preguntas.forEach((p) => {
       const s = guardado.stats[p.id];
       if (s) { vistas++; if (s.racha >= 2 || (s.ok > 0 && s.ko === 0)) dominadas++; }
     });
-    return { vistas, dominadas, total: t.preguntas.length };
+    return { vistas, dominadas, total: preguntas.length, pct: preguntas.length ? Math.round((dominadas / preguntas.length) * 100) : 0 };
   }
 
-  /* ---------- Modal ---------- */
+  function anillo(fraccion, clase = "") {
+    const r = 26, c = 2 * Math.PI * r;
+    const f = Math.min(1, Math.max(0, fraccion));
+    return `<svg class="anillo ${clase}" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="${r}" class="anillo-fondo"/>
+      <circle cx="32" cy="32" r="${r}" class="anillo-valor" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - f)).toFixed(2)}" style="--c:${c.toFixed(2)}"/>
+    </svg>`;
+  }
 
-  function confirmar(titulo, texto, aceptar = "Aceptar") {
-    const $m = document.getElementById("modal");
-    document.getElementById("modal-titulo").textContent = titulo;
-    document.getElementById("modal-texto").textContent = texto;
-    const $ok = document.getElementById("modal-aceptar");
-    const $no = document.getElementById("modal-cancelar");
-    $ok.textContent = aceptar;
-    $m.hidden = false;
-    $ok.focus();
+  const ICONO = {
+    cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
+    izq: '<path d="M15 5l-7 7 7 7"/>',
+    der: '<path d="M9 5l7 7-7 7"/>',
+    mapa: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+    bandera: '<path d="M6 21V4M6 4h10l-2 4 2 4H6"/>',
+    reloj: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+    libro: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h13"/>',
+    diana: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+    repetir: '<path d="M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5M20 12a8 8 0 01-14 5.3L4 15M4 20v-5h5"/>',
+    flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    ajustes: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    casa: '<path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1v-9z"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    play: '<path d="M8 5v14l11-7z"/>'
+  };
+  const icono = (n, clase = "") => `<svg class="ico ${clase}" viewBox="0 0 24 24" aria-hidden="true">${ICONO[n]}</svg>`;
+
+  /* =========================================================
+     Hoja inferior (sustituye a los diálogos nativos)
+     ========================================================= */
+
+  const $hoja = document.getElementById("hoja");
+  const $hojaContenido = document.getElementById("hoja-contenido");
+  let cerrarHojaActual = null;
+
+  function hoja({ titulo, texto, html = "", botones = [] }) {
+    if (cerrarHojaActual) cerrarHojaActual(null);
+    $hojaContenido.innerHTML = `
+      ${titulo ? `<h2 id="hoja-titulo">${esc(titulo)}</h2>` : ""}
+      ${texto ? `<p class="hoja-texto">${esc(texto)}</p>` : ""}
+      ${html}
+      ${botones.length ? `<div class="hoja-botones">${botones.map((b) =>
+        `<button type="button" class="btn ${b.clase || ""}" data-valor="${esc(b.valor)}">${esc(b.texto)}</button>`).join("")}</div>` : ""}
+    `;
+    $hoja.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => $hoja.classList.add("abierta")));
+    $hoja.querySelector(".hoja-caja").focus({ preventScroll: true });
+
     return new Promise((res) => {
       const cerrar = (v) => {
-        $m.hidden = true;
-        $ok.onclick = $no.onclick = $m.onclick = null;
+        cerrarHojaActual = null;
+        $hoja.classList.remove("abierta");
         document.removeEventListener("keydown", tecla, true);
+        $hoja.onclick = null;
+        setTimeout(() => { if (!cerrarHojaActual) $hoja.hidden = true; }, 220);
         res(v);
       };
-      const tecla = (e) => {
-        if (e.key === "Escape") { e.stopPropagation(); cerrar(false); }
+      const tecla = (e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(null); } };
+      $hoja.onclick = (e) => {
+        if (e.target === $hoja) return cerrar(null);
+        const ir = e.target.closest("[data-ir]");
+        if (ir) return cerrar({ ir: Number(ir.dataset.ir) });
+        const b = e.target.closest("[data-valor]");
+        if (b) cerrar(b.dataset.valor);
       };
-      $ok.onclick = () => cerrar(true);
-      $no.onclick = () => cerrar(false);
-      $m.onclick = (e) => { if (e.target === $m) cerrar(false); };
       document.addEventListener("keydown", tecla, true);
+      cerrarHojaActual = cerrar;
     });
   }
 
-  /* ---------- Estado de la sesión ---------- */
+  const confirmar = (titulo, texto, aceptar, clase = "") =>
+    hoja({ titulo, texto, botones: [{ valor: "no", texto: "Cancelar", clase: "btn-sec" }, { valor: "si", texto: aceptar, clase }] })
+      .then((v) => v === "si");
 
-  let sesion = null;   // test en curso
+  /* =========================================================
+     Sesión (test en curso), guardada para poder retomarla
+     ========================================================= */
+
+  let sesion = null;
   let reloj = null;
+  let ultimoIndice = -1;
 
   function pararReloj() { if (reloj) { clearInterval(reloj); reloj = null; } }
 
-  /* ---------- Vista: inicio ---------- */
+  function guardarSesion() {
+    try {
+      if (!sesion || sesion.terminado) { localStorage.removeItem(CLAVE_SESION); return; }
+      localStorage.setItem(CLAVE_SESION, JSON.stringify({
+        ...sesion,
+        items: sesion.items.map((x) => ({ id: x.p.id, orden: x.orden, respuesta: x.respuesta, corregida: x.corregida, dudosa: x.dudosa }))
+      }));
+    } catch { /* sin espacio */ }
+  }
+
+  function sesionGuardada() {
+    try {
+      const d = JSON.parse(localStorage.getItem(CLAVE_SESION));
+      if (!d || d.terminado) return null;
+      const items = d.items.map((x) => {
+        const p = preguntasPorId.get(x.id);
+        if (!p) return null;
+        const orden = x.orden.length === p.opciones.length ? x.orden : p.opciones.map((_, i) => i);
+        return { ...x, p, orden };
+      }).filter(Boolean);
+      if (!items.length) return null;
+      return { ...d, items, actual: Math.min(d.actual, items.length - 1) };
+    } catch {
+      return null;
+    }
+  }
+
+  const restante = () => sesion.limite - (Date.now() - sesion.inicio) / 1000;
+
+  function arrancarReloj() {
+    pararReloj();
+    if (!sesion.limite) return;
+    const tick = () => {
+      if (!sesion || sesion.terminado) return pararReloj();
+      const r = restante();
+      const $t = document.getElementById("reloj");
+      if ($t) {
+        $t.querySelector("span").textContent = fmtTiempo(r);
+        $t.classList.toggle("urgente", r <= 60);
+      }
+      if (r <= 0) { pararReloj(); entregar(true); }
+    };
+    reloj = setInterval(tick, 500);
+  }
+
+  /* =========================================================
+     Vista: inicio
+     ========================================================= */
 
   function vistaInicio() {
     pararReloj();
     sesion = null;
-    $extra.innerHTML = "";
-    const aj = guardado.ajustes;
-    const sel = new Set(temas.filter((t) => !guardado.excluidos.includes(t.id)).map((t) => t.id));
-    const totalSel = temas.filter((t) => sel.has(t.id)).reduce((n, t) => n + t.preguntas.length, 0);
-    const totalBanco = temas.reduce((n, t) => n + t.preguntas.length, 0);
-    const fallosValidos = guardado.fallos.filter((id) => preguntasPorId.has(id));
+    ultimoIndice = -1;
+    document.body.dataset.vista = "inicio";
 
-    const asignaturas = [];
-    temas.forEach((t) => {
-      const a = t.asignatura || "General";
-      let g = asignaturas.find((x) => x.nombre === a);
-      if (!g) asignaturas.push(g = { nombre: a, temas: [] });
-      g.temas.push(t);
-    });
+    const aj = guardado.ajustes;
+    const sel = temas.filter((t) => !guardado.excluidos.includes(t.id));
+    const totalSel = sel.reduce((n, t) => n + t.preguntas.length, 0);
+    const fallosValidos = guardado.fallos.filter((id) => preguntasPorId.has(id));
+    const global = dominio([...preguntasPorId.values()]);
+    const ultima = guardado.historial[0];
+    const pendiente = sesionGuardada();
+    const nExamen = Math.min(aj.num, totalSel);
+    const nSimulacro = Math.min(PREGUNTAS_EXAMEN, totalBanco);
 
     $app.innerHTML = `
-      <section class="hero">
-        <h1>Prepara los exámenes de la Escuela</h1>
-        <p>Tests de 3 opciones con una sola correcta y simulacros de ${PREGUNTAS_EXAMEN} preguntas. Con penalización, cada fallo resta medio acierto (<strong>A − E/2</strong>) y las preguntas en blanco no restan.</p>
-      </section>
-
-      <section class="acciones">
-        <button class="accion" data-accion="practicar" ${totalSel ? "" : "disabled"}>
-          <span class="accion-titulo">Practicar</span>
-          <span class="accion-sub">Corrección y explicación al momento</span>
-        </button>
-        <button class="accion" data-accion="examen" ${totalSel ? "" : "disabled"}>
-          <span class="accion-titulo">Examen</span>
-          <span class="accion-sub">${aj.num} preguntas${aj.tiempo ? ` · ${fmtTiempo(Math.min(aj.num, totalSel) * SEG_POR_PREGUNTA)} min` : ""}${aj.penalizar ? " · con penalización" : ""}</span>
-        </button>
-        <button class="accion" data-accion="simulacro" ${totalBanco ? "" : "disabled"}>
-          <span class="accion-titulo">Simulacro de examen</span>
-          <span class="accion-sub">${Math.min(PREGUNTAS_EXAMEN, totalBanco)} preguntas · ${fmtTiempo(Math.min(PREGUNTAS_EXAMEN, totalBanco) * SEG_POR_PREGUNTA)} min · todas las unidades</span>
-        </button>
-        <button class="accion" data-accion="fallos" ${fallosValidos.length ? "" : "disabled"}>
-          <span class="accion-titulo">Repasar fallos</span>
-          <span class="accion-sub">${fallosValidos.length ? `${fallosValidos.length} pendiente${fallosValidos.length === 1 ? "" : "s"}` : "Sin fallos pendientes"}</span>
-        </button>
-      </section>
-
-      <section class="panel">
-        <div class="panel-cab">
-          <h2>Temas <small>${sel.size} de ${temas.length} · ${totalSel} preguntas</small></h2>
-          <div class="panel-cab-btns">
-            <button class="btn-link" data-accion="sel-todos">Todos</button>
-            <button class="btn-link" data-accion="sel-ninguno">Ninguno</button>
-          </div>
+      <header class="portada">
+        <div class="portada-fila">
+          <span class="marca"><img src="img/icono.svg" alt="" width="28" height="28">Test ENP</span>
+          <span class="etiqueta-no-oficial">No oficial</span>
         </div>
-        ${asignaturas.map((g) => `
-          <h3 class="asignatura">${esc(g.nombre)}</h3>
-          <ul class="temas">
-            ${g.temas.map((t) => {
-              const d = dominioTema(t);
-              const pct = d.total ? Math.round((d.dominadas / d.total) * 100) : 0;
+        <p class="portada-asignatura">${esc(asignaturas.join(" · "))}</p>
+        <h1>Prepara tu examen</h1>
+
+        <div class="resumen">
+          <div class="resumen-anillo">
+            ${anillo(global.pct / 100)}
+            <span class="resumen-pct">${global.pct}<small>%</small></span>
+          </div>
+          <dl class="resumen-datos">
+            <div><dt>Dominadas</dt><dd>${global.dominadas}<small>/${global.total}</small></dd></div>
+            <div><dt>Vistas</dt><dd>${global.vistas}</dd></div>
+            <div><dt>Última nota</dt><dd>${ultima ? fmtNotaCorta(ultima.nota) : "—"}</dd></div>
+          </dl>
+        </div>
+      </header>
+
+      <main class="inicio">
+        ${pendiente ? `
+        <button class="continuar entra" data-accion="continuar">
+          <span class="continuar-ico">${icono("play")}</span>
+          <span class="continuar-texto">
+            <b>Continuar ${esc(pendiente.nombre.toLowerCase())}</b>
+            <small>Pregunta ${pendiente.actual + 1} de ${pendiente.items.length}${pendiente.limite ? " · el tiempo sigue corriendo" : ""}</small>
+          </span>
+          ${icono("der", "continuar-flecha")}
+        </button>` : ""}
+
+        <button class="cta entra" data-accion="simulacro" ${totalBanco ? "" : "disabled"}>
+          <span class="cta-eyebrow">${icono("diana")} Simulacro de examen</span>
+          <span class="cta-titulo">${nSimulacro} preguntas<br>en ${fmtMin(nSimulacro * SEG_POR_PREGUNTA)}</span>
+          <span class="cta-pie"><span>Todas las unidades, cada fallo resta ½</span><span class="cta-flecha">${icono("flecha")}</span></span>
+        </button>
+
+        <div class="modos entra">
+          <button class="modo" data-accion="practicar" ${totalSel ? "" : "disabled"}>
+            <span class="modo-ico">${icono("libro")}</span>
+            <b>Practicar</b>
+            <small>Corrección al momento</small>
+          </button>
+          <button class="modo" data-accion="examen" ${totalSel ? "" : "disabled"}>
+            <span class="modo-ico">${icono("reloj")}</span>
+            <b>Examen</b>
+            <small>${nExamen} preg.${aj.tiempo ? ` · ${fmtMin(nExamen * SEG_POR_PREGUNTA)}` : ""}</small>
+          </button>
+          <button class="modo modo-fallos" data-accion="fallos" ${fallosValidos.length ? "" : "disabled"}>
+            <span class="modo-ico">${icono("repetir")}</span>
+            <b>Fallos</b>
+            <small>${fallosValidos.length ? "Por repasar" : "Ninguno"}</small>
+            ${fallosValidos.length ? `<span class="insignia">${fallosValidos.length}</span>` : ""}
+          </button>
+        </div>
+
+        <section class="seccion entra">
+          <div class="seccion-cab">
+            <h2>Unidades</h2>
+            <span class="seccion-meta">${sel.length}/${temas.length} activas · ${totalSel} preguntas</span>
+          </div>
+          <ul class="unidades">
+            ${temas.map((t) => {
+              const d = dominio(t.preguntas);
+              const on = !guardado.excluidos.includes(t.id);
               return `
               <li>
-                <label class="tema">
-                  <input type="checkbox" data-tema="${esc(t.id)}" ${sel.has(t.id) ? "checked" : ""}>
-                  <span class="tema-info">
-                    <span class="tema-titulo">${esc(t.titulo)}</span>
-                    <span class="tema-meta">${d.total} preguntas · ${d.vistas} vistas · ${pct}% dominado</span>
-                    <span class="barra"><span style="width:${pct}%"></span></span>
+                <label class="unidad ${on ? "" : "apagada"}">
+                  <span class="unidad-info">
+                    <span class="unidad-titulo">${esc(t.titulo)}</span>
+                    <span class="unidad-meta">${t.preguntas.length} preguntas · ${d.vistas} vistas · ${d.pct}% dominado</span>
+                    <span class="barra"><span style="width:${d.pct}%"></span></span>
                   </span>
+                  <input type="checkbox" class="interruptor" data-tema="${esc(t.id)}" ${on ? "checked" : ""} aria-label="Incluir ${esc(t.titulo)}">
                 </label>
               </li>`;
             }).join("")}
           </ul>
-        `).join("")}
-      </section>
+          <p class="seccion-nota">Las unidades activas se usan en Practicar y Examen. El simulacro usa siempre todas.</p>
+        </section>
 
-      <section class="panel">
-        <h2>Ajustes del examen</h2>
-        <div class="ajustes">
-          <label>Número de preguntas
-            <select data-ajuste="num">
-              ${OPCIONES_NUM.map((n) => `<option value="${n}" ${aj.num === n ? "selected" : ""}>${n}</option>`).join("")}
-            </select>
-          </label>
-          <label class="check"><input type="checkbox" data-ajuste="tiempo" ${aj.tiempo ? "checked" : ""}> Tiempo límite (30 s por pregunta)</label>
-          <label class="check"><input type="checkbox" data-ajuste="penalizar" ${aj.penalizar ? "checked" : ""}> Penalizar errores (A − E/2)</label>
-          <label class="check"><input type="checkbox" data-ajuste="barajarOpciones" ${aj.barajarOpciones ? "checked" : ""}> Barajar el orden de las opciones</label>
-        </div>
-      </section>
+        <details class="seccion ajustes entra">
+          <summary>
+            <span class="ajustes-ico">${icono("ajustes")}</span>
+            <span class="ajustes-resumen"><b>Ajustes del examen</b><small>${aj.num} preguntas · ${aj.tiempo ? "con tiempo" : "sin tiempo"} · ${aj.penalizar ? "penaliza" : "no penaliza"}</small></span>
+            ${icono("der", "ajustes-flecha")}
+          </summary>
+          <div class="ajustes-cuerpo">
+            <div class="ajuste">
+              <span>Número de preguntas</span>
+              <div class="segmento" role="radiogroup" aria-label="Número de preguntas">
+                ${OPCIONES_NUM.map((n) => `<label><input type="radio" name="num" value="${n}" data-ajuste="num" ${aj.num === n ? "checked" : ""}><span>${n}</span></label>`).join("")}
+              </div>
+            </div>
+            <label class="ajuste ajuste-fila"><span>Tiempo límite<small>30 segundos por pregunta</small></span><input type="checkbox" class="interruptor" data-ajuste="tiempo" ${aj.tiempo ? "checked" : ""}></label>
+            <label class="ajuste ajuste-fila"><span>Penalizar errores<small>Cada fallo resta medio acierto</small></span><input type="checkbox" class="interruptor" data-ajuste="penalizar" ${aj.penalizar ? "checked" : ""}></label>
+            <label class="ajuste ajuste-fila"><span>Barajar opciones<small>Evita memorizar la letra</small></span><input type="checkbox" class="interruptor" data-ajuste="barajarOpciones" ${aj.barajarOpciones ? "checked" : ""}></label>
+          </div>
+        </details>
 
-      ${guardado.historial.length ? `
-      <section class="panel">
-        <div class="panel-cab">
-          <h2>Últimos exámenes</h2>
-          <button class="btn-link" data-accion="borrar">Borrar progreso</button>
-        </div>
-        <table class="historial">
-          <thead><tr><th>Fecha</th><th>Tipo</th><th>A/E/B</th><th>Nota</th></tr></thead>
-          <tbody>
-            ${guardado.historial.slice(0, 10).map((h) => `
-              <tr>
-                <td>${fmtFecha(h.fecha)}</td>
-                <td>${esc(h.modo)}</td>
-                <td>${h.aciertos}/${h.errores}/${h.blancos}</td>
-                <td class="${h.nota >= 5 ? "ok" : "ko"}"><b>${fmtNota(h.nota)}</b></td>
-              </tr>`).join("")}
-          </tbody>
-        </table>
-      </section>` : (Object.keys(guardado.stats).length ? `
-      <p class="pie-acciones"><button class="btn-link" data-accion="borrar">Borrar progreso</button></p>` : "")}
+        ${guardado.historial.length ? `
+        <section class="seccion entra">
+          <div class="seccion-cab"><h2>Últimos exámenes</h2></div>
+          <ul class="historial">
+            ${guardado.historial.slice(0, 8).map((h) => `
+              <li>
+                <span class="historial-info"><b>${esc(h.modo)}</b><small>${fmtFecha(h.fecha)} · ${h.aciertos} bien · ${h.errores} mal · ${h.blancos} en blanco</small></span>
+                <span class="pildora ${h.nota >= 5 ? "ok" : "ko"}">${fmtNotaCorta(h.nota)}</span>
+              </li>`).join("")}
+          </ul>
+        </section>` : ""}
 
-      <p class="aviso">Herramienta de estudio no oficial. El progreso se guarda solo en este dispositivo.</p>
+        <footer class="pie">
+          ${Object.keys(guardado.stats).length ? `<button class="btn-texto" data-accion="borrar">Borrar mi progreso</button>` : ""}
+          <p>Herramienta de estudio no oficial. Tu progreso se guarda solo en este dispositivo.</p>
+        </footer>
+      </main>
     `;
 
+    const repintar = () => {
+      const abierto = $app.querySelector(".ajustes")?.open;
+      const y = window.scrollY;
+      vistaInicio();
+      $app.querySelectorAll(".entra").forEach((el) => el.classList.remove("entra"));
+      if (abierto) $app.querySelector(".ajustes").open = true;
+      window.scrollTo(0, y);
+    };
     $app.querySelectorAll("[data-tema]").forEach((cb) => cb.addEventListener("change", () => {
       guardado.excluidos = [...$app.querySelectorAll("[data-tema]:not(:checked)")].map((x) => x.dataset.tema);
       persistir();
-      vistaInicio();
+      repintar();
     }));
     $app.querySelectorAll("[data-ajuste]").forEach((el) => el.addEventListener("change", () => {
       const k = el.dataset.ajuste;
       guardado.ajustes[k] = el.type === "checkbox" ? el.checked : Number(el.value);
       persistir();
-      vistaInicio();
+      repintar();
     }));
   }
 
-  /* ---------- Arranque de tests ---------- */
+  /* =========================================================
+     Arranque de tests
+     ========================================================= */
 
-  function preguntasSeleccionadas() {
-    return temas.filter((t) => !guardado.excluidos.includes(t.id)).flatMap((t) => t.preguntas);
-  }
+  const preguntasSeleccionadas = () =>
+    temas.filter((t) => !guardado.excluidos.includes(t.id)).flatMap((t) => t.preguntas);
 
   // Prioriza preguntas nunca vistas o falladas para repartir el estudio
   function elegir(pool, n) {
@@ -278,7 +423,9 @@
       .map((x) => x.p);
   }
 
-  function iniciar(modo) {
+  async function iniciar(modo) {
+    if (sesionGuardada() && !(await confirmar("Tienes un test sin terminar", "Si empiezas otro, se descartará el que tenías a medias.", "Empezar nuevo"))) return;
+
     const aj = guardado.ajustes;
     let pool, n, limite = null, penalizar = aj.penalizar, nombre;
 
@@ -305,23 +452,23 @@
       limite,
       terminado: false
     };
-    if (limite) {
-      reloj = setInterval(() => {
-        const r = restante();
-        const $t = document.getElementById("reloj");
-        if ($t) {
-          $t.textContent = fmtTiempo(r);
-          $t.classList.toggle("urgente", r <= 60);
-        }
-        if (r <= 0) { pararReloj(); entregar(true); }
-      }, 500);
-    }
+    guardarSesion();
+    arrancarReloj();
     vistaPregunta();
   }
 
-  const restante = () => sesion.limite - (Date.now() - sesion.inicio) / 1000;
+  function continuar() {
+    const s = sesionGuardada();
+    if (!s) return vistaInicio();
+    sesion = s;
+    if (sesion.limite && restante() <= 0) return entregar(true);
+    arrancarReloj();
+    vistaPregunta();
+  }
 
-  /* ---------- Vista: pregunta ---------- */
+  /* =========================================================
+     Vista: pregunta
+     ========================================================= */
 
   function vistaPregunta() {
     const s = sesion;
@@ -329,114 +476,166 @@
     const p = it.p;
     const tema = temas.find((t) => t.id === p.tema);
     const respondidas = s.items.filter((x) => x.respuesta !== null).length;
-    const aciertos = s.items.filter((x) => x.corregida && x.respuesta === x.p.correcta).length;
     const corregidas = s.items.filter((x) => x.corregida).length;
-
-    $extra.innerHTML = `
-      ${s.limite ? `<span class="reloj" id="reloj" aria-label="Tiempo restante">${fmtTiempo(restante())}</span>` : ""}
-      <button class="btn btn-sec btn-peq" data-accion="salir">Salir</button>
-    `;
-
+    const aciertos = s.items.filter((x) => x.corregida && x.respuesta === x.p.correcta).length;
+    const ultima = s.actual + 1 === s.items.length;
     const mostrarSol = s.practica && it.corregida;
+    const acierto = it.respuesta === p.correcta;
+    const nueva = ultimoIndice !== s.actual;
+    const dir = s.actual >= ultimoIndice ? "der" : "izq";
+    ultimoIndice = s.actual;
+    document.body.dataset.vista = "test";
+
+    const progreso = ((s.practica ? corregidas : respondidas) / s.items.length) * 100;
+
     const opciones = it.orden.map((idx, pos) => {
-      let cls = "opcion";
+      let estado = "";
       if (mostrarSol) {
-        if (idx === p.correcta) cls += " correcta";
-        else if (idx === it.respuesta) cls += " incorrecta";
-      } else if (idx === it.respuesta) cls += " marcada";
+        if (idx === p.correcta) estado = "correcta";
+        else if (idx === it.respuesta) estado = "incorrecta";
+        else estado = "atenuada";
+      } else if (idx === it.respuesta) estado = "marcada";
+      const marca = estado === "correcta" ? icono("check") : estado === "incorrecta" ? icono("cerrar") : LETRAS[pos];
       return `
-        <button class="${cls}" data-opcion="${idx}" ${mostrarSol ? "disabled" : ""}>
-          <span class="letra">${LETRAS[pos]}</span>
+        <button class="opcion ${estado}" data-opcion="${idx}" ${mostrarSol ? "disabled" : ""} aria-pressed="${idx === it.respuesta}">
+          <span class="letra">${marca}</span>
           <span class="opcion-texto">${esc(p.opciones[idx])}</span>
         </button>`;
     }).join("");
 
-    $app.innerHTML = `
-      <section class="test">
-        <div class="progreso">
-          <div class="progreso-info">
-            <span>Pregunta <b>${s.actual + 1}</b> de ${s.items.length}</span>
-            <span>${s.practica ? `${aciertos}/${corregidas} aciertos` : `${respondidas} respondidas`}</span>
-          </div>
-          <div class="barra"><span style="width:${((s.practica ? corregidas : respondidas) / s.items.length) * 100}%"></span></div>
-        </div>
+    let accion;
+    if (s.practica) {
+      accion = mostrarSol
+        ? `<button class="btn btn-grande ${acierto ? "btn-ok" : "btn-ko"}" data-accion="siguiente">${ultima ? "Ver resultado" : "Continuar"}${icono("flecha")}</button>`
+        : `<span class="barra-pista">Toca una respuesta</span><button class="btn btn-sec" data-accion="saltar">${ultima ? "Terminar" : "Saltar"}</button>`;
+    } else {
+      accion = `
+        <button class="btn btn-sec btn-icono" data-accion="anterior" ${s.actual === 0 ? "disabled" : ""} aria-label="Pregunta anterior">${icono("izq")}</button>
+        <button class="btn btn-sec btn-mapa" data-accion="mapa" aria-label="Ver todas las preguntas">${icono("mapa")}<span>${respondidas}/${s.items.length}</span></button>
+        ${ultima
+          ? `<button class="btn btn-grande" data-accion="entregar">Entregar</button>`
+          : `<button class="btn btn-grande" data-accion="siguiente">Siguiente${icono("der")}</button>`}`;
+    }
 
-        <article class="pregunta">
-          <p class="pregunta-tema">${esc(tema ? tema.titulo : "")}</p>
+    $app.innerHTML = `
+      <header class="test-cab">
+        <button class="btn-redondo" data-accion="salir" aria-label="Salir del test">${icono("cerrar")}</button>
+        <div class="test-progreso">
+          <div class="test-progreso-info">
+            <span class="test-contador"><b>${s.actual + 1}</b> de ${s.items.length}</span>
+            ${s.practica ? `<span class="test-aciertos">${icono("check")}${aciertos}/${corregidas}</span>` : `<span class="test-modo">${esc(s.nombre)}</span>`}
+          </div>
+          <div class="barra barra-fina"><span style="width:${progreso}%"></span></div>
+        </div>
+        ${s.limite
+          ? `<span class="reloj ${restante() <= 60 ? "urgente" : ""}" id="reloj" role="timer" aria-label="Tiempo restante">${icono("reloj")}<span>${fmtTiempo(restante())}</span></span>`
+          : ""}
+      </header>
+
+      <main class="test" id="test-cuerpo">
+        <article class="pregunta ${nueva ? `entra-${dir}` : ""}">
+          <div class="pregunta-meta">
+            <span class="pregunta-tema">${esc(tema ? tema.titulo : "")}</span>
+            ${!s.practica ? `<button class="chip-dudosa ${it.dudosa ? "activa" : ""}" data-accion="dudosa" aria-pressed="${it.dudosa}">${icono("bandera")}${it.dudosa ? "Dudosa" : "Marcar duda"}</button>` : ""}
+          </div>
           <h2 class="pregunta-texto">${esc(p.pregunta)}</h2>
-          <div class="opciones" role="group" aria-label="Opciones">${opciones}</div>
+          <div class="opciones" role="group" aria-label="Opciones de respuesta">${opciones}</div>
 
           ${mostrarSol ? `
-            <div class="solucion ${it.respuesta === p.correcta ? "ok" : "ko"}" role="status">
-              <p class="solucion-titulo">${it.respuesta === p.correcta ? "¡Correcto!" : `Incorrecto. La respuesta es la ${LETRAS[it.orden.indexOf(p.correcta)]})`}</p>
+            <div class="solucion ${acierto ? "ok" : "ko"}" id="solucion" role="status">
+              <p class="solucion-titulo">${acierto ? "¡Correcto!" : `Incorrecto · era la ${LETRAS[it.orden.indexOf(p.correcta)]})`}</p>
               ${p.explicacion ? `<p>${esc(p.explicacion)}</p>` : ""}
               ${p.fuente ? `<p class="fuente">${esc(p.fuente)}</p>` : ""}
             </div>` : ""}
+
+          ${!s.practica ? `<p class="ayuda">${it.respuesta !== null ? "Toca de nuevo tu respuesta para dejarla en blanco: en blanco no resta." : "Desliza para cambiar de pregunta."}</p>` : ""}
         </article>
+      </main>
 
-        <nav class="nav-test">
-          ${s.practica ? `
-            <button class="btn btn-sec" data-accion="terminar">Terminar</button>
-            ${mostrarSol
-              ? `<button class="btn" data-accion="siguiente">${s.actual + 1 < s.items.length ? "Siguiente" : "Ver resultado"}</button>`
-              : `<button class="btn" data-accion="comprobar" ${it.respuesta === null ? "disabled" : ""}>Comprobar</button>`}
-          ` : `
-            <button class="btn btn-sec" data-accion="anterior" ${s.actual === 0 ? "disabled" : ""}>Anterior</button>
-            ${s.actual + 1 < s.items.length
-              ? `<button class="btn" data-accion="siguiente">Siguiente</button>`
-              : `<button class="btn" data-accion="entregar">Entregar</button>`}
-          `}
-        </nav>
-
-        ${!s.practica ? `
-          <details class="mapa" ${s.items.length <= 25 ? "open" : ""}>
-            <summary>Mapa de preguntas</summary>
-            <div class="mapa-grid">
-              ${s.items.map((x, i) => `<button class="mapa-n ${x.respuesta !== null ? "hecha" : ""} ${i === s.actual ? "actual" : ""}" data-ir="${i}" aria-label="Pregunta ${i + 1}">${i + 1}</button>`).join("")}
-            </div>
-            <button class="btn btn-block" data-accion="entregar">Entregar examen</button>
-          </details>
-          <p class="ayuda">Pulsa otra vez una opción marcada para dejarla en blanco. En blanco no resta.</p>
-        ` : ""}
-        <p class="ayuda teclado">Teclado: A/B/C o 1/2/3 para responder · Intro para avanzar${!s.practica ? " · ← → para moverte" : ""}</p>
-      </section>
+      <nav class="barra-accion ${mostrarSol ? (acierto ? "es-ok" : "es-ko") : ""}" aria-label="Acciones">
+        ${accion}
+      </nav>
     `;
 
     $app.querySelectorAll("[data-opcion]").forEach((b) => b.addEventListener("click", () => elegirOpcion(Number(b.dataset.opcion))));
-    $app.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => { s.actual = Number(b.dataset.ir); vistaPregunta(); }));
+    if (nueva) window.scrollTo(0, 0);
+    if (mostrarSol) {
+      requestAnimationFrame(() => {
+        const $sol = document.getElementById("solucion");
+        if (!$sol) return;
+        const r = $sol.getBoundingClientRect();
+        const tope = window.innerHeight - (document.querySelector(".barra-accion")?.offsetHeight || 0) - 12;
+        // Que asome el inicio de la explicación sin esconder el enunciado
+        const falta = r.top + 130 - tope;
+        if (falta > 0) window.scrollBy({ top: falta, behavior: "smooth" });
+      });
+    }
   }
 
   function elegirOpcion(idx) {
     const it = sesion.items[sesion.actual];
-    if (sesion.practica && it.corregida) return;
-    it.respuesta = it.respuesta === idx && !sesion.practica ? null : idx;
+    if (sesion.practica) {
+      if (it.corregida) return;
+      it.respuesta = idx;
+      it.corregida = true;
+      const ok = idx === it.p.correcta;
+      registrarRespuesta(it.p.id, ok);
+      persistir();
+      vibrar(ok ? 12 : [30, 40, 30]);
+    } else {
+      it.respuesta = it.respuesta === idx ? null : idx;
+      vibrar(8);
+    }
+    guardarSesion();
     vistaPregunta();
   }
 
-  function comprobar() {
-    const it = sesion.items[sesion.actual];
-    if (it.respuesta === null || it.corregida) return;
-    it.corregida = true;
-    registrarRespuesta(it.p.id, it.respuesta === it.p.correcta);
-    persistir();
+  function ir(i) {
+    if (i < 0 || i >= sesion.items.length || i === sesion.actual) return;
+    sesion.actual = i;
+    guardarSesion();
     vistaPregunta();
   }
 
   function siguiente() {
-    if (sesion.actual + 1 < sesion.items.length) { sesion.actual++; vistaPregunta(); window.scrollTo(0, 0); }
+    if (sesion.actual + 1 < sesion.items.length) ir(sesion.actual + 1);
     else if (sesion.practica) entregar(true);
+    else entregar();
+  }
+
+  async function abrirMapa() {
+    const s = sesion;
+    const blancos = s.items.filter((x) => x.respuesta === null).length;
+    const dudosas = s.items.filter((x) => x.dudosa).length;
+    const v = await hoja({
+      titulo: "Tus respuestas",
+      html: `
+        <div class="leyenda">
+          <span><i class="punto hecha"></i>Respondida</span>
+          <span><i class="punto"></i>En blanco · ${blancos}</span>
+          <span><i class="punto dudosa"></i>Dudosa · ${dudosas}</span>
+        </div>
+        <div class="mapa-grid">
+          ${s.items.map((x, i) => `<button class="mapa-n ${x.respuesta !== null ? "hecha" : ""} ${x.dudosa ? "dudosa" : ""} ${i === s.actual ? "actual" : ""}" data-ir="${i}" aria-label="Pregunta ${i + 1}">${i + 1}</button>`).join("")}
+        </div>`,
+      botones: [{ valor: "entregar", texto: "Entregar examen", clase: "btn-grande" }]
+    });
+    if (!v) return;
+    if (v.ir !== undefined) ir(v.ir);
+    else if (v === "entregar") entregar();
   }
 
   async function entregar(sinPreguntar = false) {
     if (!sesion || sesion.terminado) return;
     if (!sinPreguntar && !sesion.practica) {
       const blancos = sesion.items.filter((x) => x.respuesta === null).length;
-      const ok = await confirmar(
-        "¿Entregar el examen?",
-        blancos ? `Tienes ${blancos} pregunta${blancos === 1 ? "" : "s"} en blanco.` : "Has respondido todas las preguntas.",
-        "Entregar"
-      );
-      if (!ok) return;
+      const dudosas = sesion.items.filter((x) => x.dudosa).length;
+      const partes = [];
+      if (blancos) partes.push(plural(blancos, "pregunta en blanco", "preguntas en blanco"));
+      if (dudosas) partes.push(plural(dudosas, "marcada como dudosa", "marcadas como dudosas"));
+      const ok = await confirmar("¿Entregar el examen?",
+        partes.length ? `Tienes ${partes.join(" y ")}.` : "Has respondido todas las preguntas.", "Entregar");
+      if (!ok || !sesion || sesion.terminado) return;
     }
     pararReloj();
     sesion.terminado = true;
@@ -457,7 +656,9 @@
       guardado.historial = guardado.historial.slice(0, 50);
     }
     persistir();
-    vistaResultado("todas");
+    guardarSesion();
+    if (cerrarHojaActual) cerrarHojaActual(null);
+    vistaResultado(r.errores ? "falladas" : "todas");
   }
 
   // Nota oficial: [A − E/(n−1)] · 10 / P
@@ -475,107 +676,164 @@
     return { aciertos, errores, blancos, total, netos, nota };
   }
 
-  /* ---------- Vista: resultado ---------- */
+  /* =========================================================
+     Vista: resultado
+     ========================================================= */
 
-  function vistaResultado(filtro) {
+  function vistaResultado(filtro, primera = true) {
     const s = sesion;
     const r = calcular(s);
-    $extra.innerHTML = "";
+    document.body.dataset.vista = "resultado";
     const dur = (s.fin - s.inicio) / 1000;
-    const items = (s.practica ? s.items.filter((x) => x.corregida) : s.items)
-      .map((x, i) => ({ ...x, n: i + 1 }))
-      .filter((x) => filtro === "todas"
-        || (filtro === "falladas" && x.respuesta !== null && x.respuesta !== x.p.correcta)
-        || (filtro === "blanco" && x.respuesta === null));
+    const base = (s.practica ? s.items.filter((x) => x.corregida) : s.items).map((x, i) => ({ ...x, n: i + 1 }));
+    const esFallada = (x) => x.respuesta !== null && x.respuesta !== x.p.correcta;
+    const cuenta = {
+      todas: base.length,
+      falladas: base.filter(esFallada).length,
+      blanco: base.filter((x) => x.respuesta === null).length
+    };
+    const items = base.filter((x) => filtro === "todas" || (filtro === "falladas" && esFallada(x)) || (filtro === "blanco" && x.respuesta === null));
+    const aprobado = r.nota >= 5;
+    const mensaje = !r.total ? "No has respondido ninguna pregunta."
+      : r.nota >= 9 ? "Excelente. Lo tienes dominado."
+      : r.nota >= 7 ? "Muy bien. Repasa los fallos y a por el 9."
+      : r.nota >= 5 ? "Aprobado. Revisa los fallos para asegurarlo."
+      : "Toca repasar: lee las explicaciones de los fallos.";
 
     $app.innerHTML = `
-      <section class="resultado">
-        <p class="resultado-modo">${esc(s.nombre)}</p>
-        <div class="nota ${r.nota >= 5 ? "ok" : "ko"}">
-          <span class="nota-num">${fmtNota(r.nota)}</span>
-          <span class="nota-txt">${r.nota >= 5 ? "Aprobado" : "Suspenso"}</span>
+      <header class="resultado-cab ${aprobado ? "aprobado" : "suspenso"} ${primera ? "con-animacion" : ""}">
+        <div class="portada-fila">
+          <span class="resultado-modo">${esc(s.nombre)}</span>
+          <button class="btn-redondo btn-redondo-claro" data-accion="inicio" aria-label="Volver al inicio">${icono("cerrar")}</button>
         </div>
-        <div class="cifras">
-          <div><b>${r.aciertos}</b><span>aciertos</span></div>
-          <div><b>${r.errores}</b><span>errores</span></div>
-          <div><b>${r.blancos}</b><span>en blanco</span></div>
-          <div><b>${fmtTiempo(dur)}</b><span>tiempo</span></div>
-        </div>
-        ${s.penalizar && !s.practica ? `<p class="formula">Netos: ${r.aciertos} − ${r.errores}/2 = <b>${fmtNota(r.netos)}</b> de ${r.total} · Nota = netos × 10 / ${r.total}</p>` : ""}
-        <div class="nav-test">
-          <button class="btn btn-sec" data-accion="inicio">Inicio</button>
-          <button class="btn" data-accion="repetir">Otro igual</button>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-cab">
-          <h2>Revisión</h2>
-          <div class="filtros">
-            ${[["todas", "Todas"], ["falladas", "Falladas"], ["blanco", "En blanco"]].map(([k, t]) =>
-              `<button class="chip ${filtro === k ? "activo" : ""}" data-filtro="${k}">${t}</button>`).join("")}
+        <div class="nota">
+          ${anillo(r.nota / 10, "anillo-grande")}
+          <div class="nota-centro">
+            <span class="nota-num">${fmtNota(r.nota)}</span>
+            <span class="nota-txt">${aprobado ? "Aprobado" : "Suspenso"}</span>
           </div>
+        </div>
+        <p class="nota-mensaje">${mensaje}</p>
+        <dl class="cifras">
+          <div><dt>Aciertos</dt><dd>${r.aciertos}</dd></div>
+          <div><dt>Errores</dt><dd>${r.errores}</dd></div>
+          <div><dt>En blanco</dt><dd>${r.blancos}</dd></div>
+          <div><dt>Tiempo</dt><dd>${fmtTiempo(dur)}</dd></div>
+        </dl>
+        ${s.penalizar && !s.practica ? `<p class="formula">${r.aciertos} − ${r.errores}/2 = ${fmtNota(r.netos).replace("-", "−")} netos de ${r.total}</p>` : ""}
+      </header>
+
+      <main class="revision-lista">
+        <div class="filtros" role="tablist" aria-label="Filtrar revisión">
+          ${[["todas", "Todas"], ["falladas", "Falladas"], ["blanco", "En blanco"]].map(([k, t]) =>
+            `<button class="chip ${filtro === k ? "activo" : ""}" data-filtro="${k}" role="tab" aria-selected="${filtro === k}" ${cuenta[k] || k === "todas" ? "" : "disabled"}>${t}<span>${cuenta[k]}</span></button>`).join("")}
         </div>
         ${items.length ? items.map((x) => {
           const estado = x.respuesta === null ? "blanco" : x.respuesta === x.p.correcta ? "ok" : "ko";
           return `
           <article class="revision ${estado}">
-            <p class="revision-n">${x.n}. ${estado === "ok" ? "Correcta" : estado === "ko" ? "Fallada" : "En blanco"}</p>
+            <p class="revision-n"><span class="revision-estado">${estado === "ok" ? icono("check") : estado === "ko" ? icono("cerrar") : "–"}</span>Pregunta ${x.n}${x.dudosa ? ` <span class="revision-dudosa">${icono("bandera")}dudosa</span>` : ""}</p>
             <h3>${esc(x.p.pregunta)}</h3>
             <ol class="revision-ops">
               ${x.orden.map((idx, pos) => `
                 <li class="${idx === x.p.correcta ? "correcta" : ""} ${idx === x.respuesta && idx !== x.p.correcta ? "incorrecta" : ""}">
-                  <span class="letra">${LETRAS[pos]}</span> ${esc(x.p.opciones[idx])}
+                  <span class="letra">${LETRAS[pos]}</span><span>${esc(x.p.opciones[idx])}</span>
                 </li>`).join("")}
             </ol>
             ${x.p.explicacion ? `<p class="revision-exp">${esc(x.p.explicacion)}</p>` : ""}
             ${x.p.fuente ? `<p class="fuente">${esc(x.p.fuente)}</p>` : ""}
           </article>`;
         }).join("") : `<p class="vacio">No hay preguntas en este filtro.</p>`}
-      </section>
+      </main>
+
+      <nav class="barra-accion" aria-label="Acciones">
+        <button class="btn btn-sec btn-icono" data-accion="inicio" aria-label="Inicio">${icono("casa")}</button>
+        ${guardado.fallos.length && s.modo !== "fallos"
+          ? `<button class="btn btn-sec btn-grande" data-accion="fallos">Repasar fallos</button>` : ""}
+        <button class="btn ${guardado.fallos.length && s.modo !== "fallos" ? "btn-otro" : "btn-grande"}" data-accion="repetir">${icono("repetir")}Otro</button>
+      </nav>
     `;
-    $app.querySelectorAll("[data-filtro]").forEach((b) => b.addEventListener("click", () => vistaResultado(b.dataset.filtro)));
-    window.scrollTo(0, 0);
+    $app.querySelectorAll("[data-filtro]").forEach((b) => b.addEventListener("click", () => {
+      const y = window.scrollY;
+      vistaResultado(b.dataset.filtro, false);
+      const $f = $app.querySelector(".filtros");
+      window.scrollTo(0, Math.min(y, $f.offsetTop));
+    }));
+    if (primera) window.scrollTo(0, 0);
   }
 
-  /* ---------- Acciones globales ---------- */
+  /* =========================================================
+     Acciones globales
+     ========================================================= */
 
   async function salir() {
     if (sesion && !sesion.terminado) {
-      const ok = await confirmar("¿Salir del test?", sesion.practica
-        ? "Las respuestas que ya has comprobado quedan guardadas en tu progreso."
-        : "El examen no se corregirá ni se guardará.", "Salir");
-      if (!ok) return;
+      if (sesion.practica) {
+        const corregidas = sesion.items.some((x) => x.corregida);
+        const v = await hoja({
+          titulo: "¿Salir de la práctica?",
+          texto: "Lo que ya has respondido queda guardado en tu progreso.",
+          botones: [
+            ...(corregidas ? [{ valor: "resultado", texto: "Terminar y ver resultado", clase: "btn-sec" }] : []),
+            { valor: "pausa", texto: "Pausar y salir", clase: "btn-sec" },
+            { valor: "seguir", texto: "Seguir practicando" }
+          ]
+        });
+        if (v === "resultado") return entregar(true);
+        if (v !== "pausa") return;
+      } else {
+        const v = await hoja({
+          titulo: "¿Salir del examen?",
+          texto: sesion.limite ? "Podrás continuarlo desde el inicio, pero el tiempo sigue corriendo." : "Podrás continuarlo desde el inicio.",
+          botones: [
+            { valor: "descartar", texto: "Descartar examen", clase: "btn-sec btn-peligro" },
+            { valor: "pausa", texto: "Salir y continuar luego", clase: "btn-sec" },
+            { valor: "seguir", texto: "Seguir con el examen" }
+          ]
+        });
+        if (v === "descartar") { sesion.terminado = true; guardarSesion(); }
+        else if (v !== "pausa") return;
+      }
     }
     vistaInicio();
+    window.scrollTo(0, 0);
   }
 
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-accion]");
-    if (!b || b.disabled) return;
+    if (!b || b.disabled || b.closest("#hoja")) return;
     const a = b.dataset.accion;
     switch (a) {
-      case "inicio": return sesion && !sesion.terminado ? salir() : vistaInicio();
+      case "inicio":
+        if (sesion && !sesion.terminado) return salir();
+        vistaInicio();
+        return window.scrollTo(0, 0);
       case "salir": return salir();
+      case "continuar": return continuar();
       case "practicar": case "examen": case "simulacro": case "fallos": return iniciar(a);
       case "repetir": return iniciar(sesion.modo);
-      case "comprobar": return comprobar();
-      case "siguiente": return siguiente();
-      case "anterior": if (sesion.actual > 0) { sesion.actual--; vistaPregunta(); } return;
+      case "siguiente": case "saltar": return siguiente();
+      case "anterior": return ir(sesion.actual - 1);
+      case "mapa": return abrirMapa();
       case "entregar": return entregar();
-      case "terminar": return sesion.items.some((x) => x.corregida) ? entregar(true) : salir();
-      case "sel-todos": guardado.excluidos = []; persistir(); return vistaInicio();
-      case "sel-ninguno": guardado.excluidos = temas.map((t) => t.id); persistir(); return vistaInicio();
+      case "dudosa": {
+        const it = sesion.items[sesion.actual];
+        it.dudosa = !it.dudosa;
+        vibrar(8);
+        guardarSesion();
+        return vistaPregunta();
+      }
       case "borrar": {
-        const ok = await confirmar("¿Borrar todo el progreso?", "Se eliminarán estadísticas, fallos pendientes e historial de este dispositivo.", "Borrar");
+        const ok = await confirmar("¿Borrar todo tu progreso?", "Se eliminarán estadísticas, fallos pendientes e historial de este dispositivo.", "Borrar", "btn-peligro");
         if (ok) { guardado.stats = {}; guardado.fallos = []; guardado.historial = []; persistir(); vistaInicio(); }
         return;
       }
     }
   });
 
+  // Teclado (escritorio)
   document.addEventListener("keydown", (e) => {
-    if (!sesion || sesion.terminado || !document.getElementById("modal").hidden) return;
+    if (!sesion || sesion.terminado || !$hoja.hidden || document.body.dataset.vista !== "test") return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const it = sesion.items[sesion.actual];
     const k = e.key.toLowerCase();
@@ -584,16 +842,49 @@
     if (pos >= 0 && pos < it.orden.length) { e.preventDefault(); return elegirOpcion(it.orden[pos]); }
     if (k === "enter") {
       e.preventDefault();
-      if (sesion.practica) return it.corregida ? siguiente() : comprobar();
-      return sesion.actual + 1 < sesion.items.length ? siguiente() : entregar();
+      if (sesion.practica) { if (it.corregida) siguiente(); return; }
+      return siguiente();
     }
-    if (!sesion.practica && k === "arrowright" && sesion.actual + 1 < sesion.items.length) { sesion.actual++; vistaPregunta(); }
-    if (!sesion.practica && k === "arrowleft" && sesion.actual > 0) { sesion.actual--; vistaPregunta(); }
+    if (!sesion.practica && k === "arrowright") ir(sesion.actual + 1);
+    if (!sesion.practica && k === "arrowleft") ir(sesion.actual - 1);
   });
 
-  window.addEventListener("beforeunload", (e) => {
-    if (sesion && !sesion.terminado && !sesion.practica) { e.preventDefault(); e.returnValue = ""; }
+  // Gestos: deslizar para cambiar de pregunta
+  let toque = null;
+  document.addEventListener("touchstart", (e) => {
+    toque = null;
+    if (document.body.dataset.vista !== "test" || !$hoja.hidden || e.touches.length !== 1) return;
+    if (!e.target.closest("#test-cuerpo")) return;
+    toque = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (!toque || !sesion || sesion.terminado) return;
+    const dx = e.changedTouches[0].clientX - toque.x;
+    const dy = e.changedTouches[0].clientY - toque.y;
+    const rapido = Date.now() - toque.t < 600;
+    toque = null;
+    if (!rapido || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    const it = sesion.items[sesion.actual];
+    if (dx < 0) {
+      if (sesion.practica) { if (it.corregida) siguiente(); }
+      else ir(sesion.actual + 1);
+    } else if (!sesion.practica) {
+      ir(sesion.actual - 1);
+    }
+  }, { passive: true });
+
+  // Al volver a la app, comprobar si el tiempo del examen se agotó
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && sesion && !sesion.terminado && sesion.limite && restante() <= 0) {
+      pararReloj();
+      entregar(true);
+    }
   });
+
+  // Uso sin conexión e instalación como app
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
 
   vistaInicio();
 })();
