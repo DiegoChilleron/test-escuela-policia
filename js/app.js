@@ -92,7 +92,7 @@
     const m = Math.floor(s / 60);
     return `${m}:${String(s % 60).padStart(2, "0")}`;
   };
-  const fmtMin = (s) => `${Math.round(s / 60)} min`;
+  const fmtMin = (s) => `${Math.round(s / 60)}\u00a0min`;
   const fmtNota = (n) => n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtNotaCorta = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 1 });
   const fmtFecha = (t) => new Date(t).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -306,7 +306,7 @@
           <button class="modo" data-accion="examen" ${totalSel ? "" : "disabled"}>
             <span class="modo-ico">${icono("reloj")}</span>
             <b>Examen</b>
-            <small>${nExamen} preg.${aj.tiempo ? ` · ${fmtMin(nExamen * SEG_POR_PREGUNTA)}` : ""}</small>
+            <small>${nExamen}\u00a0preguntas${aj.tiempo ? ` · ${fmtMin(nExamen * SEG_POR_PREGUNTA)}` : ""}</small>
           </button>
           <button class="modo modo-fallos" data-accion="fallos" ${fallosValidos.length ? "" : "disabled"}>
             <span class="modo-ico">${icono("repetir")}</span>
@@ -538,7 +538,7 @@
             <span class="pregunta-tema">${esc(tema ? tema.titulo : "")}</span>
             ${!s.practica ? `<button class="chip-dudosa ${it.dudosa ? "activa" : ""}" data-accion="dudosa" aria-pressed="${it.dudosa}">${icono("bandera")}${it.dudosa ? "Dudosa" : "Marcar duda"}</button>` : ""}
           </div>
-          <h2 class="pregunta-texto">${esc(p.pregunta)}</h2>
+          <h1 class="pregunta-texto">${esc(p.pregunta)}</h1>
           <div class="opciones" role="group" aria-label="Opciones de respuesta">${opciones}</div>
 
           ${mostrarSol ? `
@@ -708,10 +708,10 @@
         </div>
         <div class="nota">
           ${anillo(r.nota / 10, "anillo-grande")}
-          <div class="nota-centro">
+          <h1 class="nota-centro">
             <span class="nota-num">${fmtNota(r.nota)}</span>
             <span class="nota-txt">${aprobado ? "Aprobado" : "Suspenso"}</span>
-          </div>
+          </h1>
         </div>
         <p class="nota-mensaje">${mensaje}</p>
         <dl class="cifras">
@@ -733,7 +733,7 @@
           return `
           <article class="revision ${estado}">
             <p class="revision-n"><span class="revision-estado">${estado === "ok" ? icono("check") : estado === "ko" ? icono("cerrar") : "–"}</span>Pregunta ${x.n}${x.dudosa ? ` <span class="revision-dudosa">${icono("bandera")}dudosa</span>` : ""}</p>
-            <h3>${esc(x.p.pregunta)}</h3>
+            <h2>${esc(x.p.pregunta)}</h2>
             <ol class="revision-ops">
               ${x.orden.map((idx, pos) => `
                 <li class="${idx === x.p.correcta ? "correcta" : ""} ${idx === x.respuesta && idx !== x.p.correcta ? "incorrecta" : ""}">
@@ -750,7 +750,7 @@
         <button class="btn btn-sec btn-icono" data-accion="inicio" aria-label="Inicio">${icono("casa")}</button>
         ${guardado.fallos.length && s.modo !== "fallos"
           ? `<button class="btn btn-sec btn-grande" data-accion="fallos">Repasar fallos</button>` : ""}
-        <button class="btn ${guardado.fallos.length && s.modo !== "fallos" ? "btn-otro" : "btn-grande"}" data-accion="repetir">${icono("repetir")}Otro</button>
+        <button class="btn ${guardado.fallos.length && s.modo !== "fallos" ? "btn-otro" : "btn-grande"}" data-accion="repetir">${icono("repetir")}Hacer otro</button>
       </nav>
     `;
     $app.querySelectorAll("[data-filtro]").forEach((b) => b.addEventListener("click", () => {
