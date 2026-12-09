@@ -7,7 +7,7 @@ Aplicación web para preparar con tests los exámenes del curso de la Escuela Na
 Sigue el formato de las pruebas oficiales de la Escala Básica:
 
 - Preguntas con **3 opciones** y una sola correcta.
-- **30 segundos por pregunta** (100 preguntas en 50 minutos).
+- Simulacros de **30 preguntas**, como el examen de Aplicaciones Informáticas I, a **30 segundos por pregunta** (el ritmo de la oposición: 100 preguntas en 50 minutos).
 - Corrección con penalización: **[A − E/(n−1)] × 10 / P**. Con 3 opciones, cada error resta medio acierto. Las preguntas en blanco no restan.
 
 ## Modos
@@ -16,10 +16,22 @@ Sigue el formato de las pruebas oficiales de la Escala Básica:
 |---|---|
 | Practicar | Corrige al momento y muestra la explicación y el artículo de referencia. |
 | Examen | Número de preguntas configurable, con tiempo y penalización opcionales. Prioriza preguntas no vistas o falladas. |
-| Simulacro oficial | 100 preguntas de todos los temas en 50 minutos, con penalización. |
+| Simulacro de examen | 30 preguntas de todas las unidades en 15 minutos, con penalización. |
 | Repasar fallos | Preguntas falladas. Salen de la lista al acertarlas dos veces seguidas. |
 
 El progreso se guarda en el `localStorage` del navegador, solo en ese dispositivo.
+
+## Contenido
+
+Aplicaciones Informáticas I:
+
+| Unidad | Preguntas |
+|---|---|
+| UD2 · Argos | 94 |
+| UD3 · Objetos de interés policial | 52 |
+| UD4 · Orion | 95 |
+
+Las preguntas salen de las guías de estudio de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
 
 ## Usarla
 

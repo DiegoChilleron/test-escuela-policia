@@ -5,7 +5,9 @@
 
   const CLAVE = "test-enp-v1";
   const LETRAS = ["a", "b", "c", "d", "e", "f"];
-  const SEG_POR_PREGUNTA = 30; // formato oficial: 100 preguntas en 50 minutos
+  const SEG_POR_PREGUNTA = 30; // ritmo de las pruebas oficiales: 100 preguntas en 50 minutos
+  const PREGUNTAS_EXAMEN = 30; // examen de Aplicaciones Informáticas I
+  const OPCIONES_NUM = [10, 20, 30, 50];
 
   const temas = [...window.BANCO.temas].sort((x, y) => (x.numero ?? 0) - (y.numero ?? 0));
   const preguntasPorId = new Map();
@@ -18,13 +20,16 @@
       stats: {},        // idPregunta -> { ok, ko, racha, ultima }
       fallos: [],       // ids de preguntas pendientes de repasar
       historial: [],    // últimos exámenes
-      seleccion: temas.map((t) => t.id),
-      ajustes: { num: 25, tiempo: true, penalizar: true, barajarOpciones: true }
+      excluidos: [],    // temas desmarcados (los temas nuevos entran marcados)
+      ajustes: { num: PREGUNTAS_EXAMEN, tiempo: true, penalizar: true, barajarOpciones: true }
     };
     try {
       const d = JSON.parse(localStorage.getItem(CLAVE));
       if (!d) return base;
-      return { ...base, ...d, ajustes: { ...base.ajustes, ...(d.ajustes || {}) } };
+      const r = { ...base, ...d, ajustes: { ...base.ajustes, ...(d.ajustes || {}) } };
+      if (!OPCIONES_NUM.includes(r.ajustes.num)) r.ajustes.num = PREGUNTAS_EXAMEN;
+      delete r.seleccion;
+      return r;
     } catch {
       return base;
     }
@@ -64,7 +69,7 @@
   }
 
   // No se barajan opciones que dependen de su posición ("ambas son correctas", "a y b"...)
-  const DEPENDE_ORDEN = /\bambas\b|\btodas\b|\bninguna\b|anteriores|[abc]\)\s*y\s*[abc]\)|las respuestas/i;
+  const DEPENDE_ORDEN = /^(ambas|todas|ninguna)\b|anteriores son|[abc]\)\s*y\s*[abc]\)/i;
 
   function prepararPregunta(p, barajarOpc) {
     let orden = p.opciones.map((_, i) => i);
@@ -132,7 +137,7 @@
     sesion = null;
     $extra.innerHTML = "";
     const aj = guardado.ajustes;
-    const sel = new Set(guardado.seleccion.filter((id) => temas.some((t) => t.id === id)));
+    const sel = new Set(temas.filter((t) => !guardado.excluidos.includes(t.id)).map((t) => t.id));
     const totalSel = temas.filter((t) => sel.has(t.id)).reduce((n, t) => n + t.preguntas.length, 0);
     const totalBanco = temas.reduce((n, t) => n + t.preguntas.length, 0);
     const fallosValidos = guardado.fallos.filter((id) => preguntasPorId.has(id));
@@ -148,7 +153,7 @@
     $app.innerHTML = `
       <section class="hero">
         <h1>Prepara los exámenes de la Escuela</h1>
-        <p>Tests de 3 opciones con una sola correcta. En modo examen, cada fallo resta medio acierto, como en las pruebas oficiales: <strong>A − E/2</strong>.</p>
+        <p>Tests de 3 opciones con una sola correcta y simulacros de ${PREGUNTAS_EXAMEN} preguntas. Con penalización, cada fallo resta medio acierto (<strong>A − E/2</strong>) y las preguntas en blanco no restan.</p>
       </section>
 
       <section class="acciones">
@@ -161,8 +166,8 @@
           <span class="accion-sub">${aj.num} preguntas${aj.tiempo ? ` · ${fmtTiempo(Math.min(aj.num, totalSel) * SEG_POR_PREGUNTA)} min` : ""}${aj.penalizar ? " · con penalización" : ""}</span>
         </button>
         <button class="accion" data-accion="simulacro" ${totalBanco ? "" : "disabled"}>
-          <span class="accion-titulo">Simulacro oficial</span>
-          <span class="accion-sub">100 preguntas · 50 min · todos los temas</span>
+          <span class="accion-titulo">Simulacro de examen</span>
+          <span class="accion-sub">${Math.min(PREGUNTAS_EXAMEN, totalBanco)} preguntas · ${fmtTiempo(Math.min(PREGUNTAS_EXAMEN, totalBanco) * SEG_POR_PREGUNTA)} min · todas las unidades</span>
         </button>
         <button class="accion" data-accion="fallos" ${fallosValidos.length ? "" : "disabled"}>
           <span class="accion-titulo">Repasar fallos</span>
@@ -179,7 +184,7 @@
           </div>
         </div>
         ${asignaturas.map((g) => `
-          ${asignaturas.length > 1 ? `<h3 class="asignatura">${esc(g.nombre)}</h3>` : ""}
+          <h3 class="asignatura">${esc(g.nombre)}</h3>
           <ul class="temas">
             ${g.temas.map((t) => {
               const d = dominioTema(t);
@@ -189,7 +194,7 @@
                 <label class="tema">
                   <input type="checkbox" data-tema="${esc(t.id)}" ${sel.has(t.id) ? "checked" : ""}>
                   <span class="tema-info">
-                    <span class="tema-titulo">${t.numero ? `<b>${t.numero}.</b> ` : ""}${esc(t.titulo)}</span>
+                    <span class="tema-titulo">${esc(t.titulo)}</span>
                     <span class="tema-meta">${d.total} preguntas · ${d.vistas} vistas · ${pct}% dominado</span>
                     <span class="barra"><span style="width:${pct}%"></span></span>
                   </span>
@@ -205,7 +210,7 @@
         <div class="ajustes">
           <label>Número de preguntas
             <select data-ajuste="num">
-              ${[10, 25, 50, 100].map((n) => `<option value="${n}" ${aj.num === n ? "selected" : ""}>${n}</option>`).join("")}
+              ${OPCIONES_NUM.map((n) => `<option value="${n}" ${aj.num === n ? "selected" : ""}>${n}</option>`).join("")}
             </select>
           </label>
           <label class="check"><input type="checkbox" data-ajuste="tiempo" ${aj.tiempo ? "checked" : ""}> Tiempo límite (30 s por pregunta)</label>
@@ -239,7 +244,7 @@
     `;
 
     $app.querySelectorAll("[data-tema]").forEach((cb) => cb.addEventListener("change", () => {
-      guardado.seleccion = [...$app.querySelectorAll("[data-tema]:checked")].map((x) => x.dataset.tema);
+      guardado.excluidos = [...$app.querySelectorAll("[data-tema]:not(:checked)")].map((x) => x.dataset.tema);
       persistir();
       vistaInicio();
     }));
@@ -254,8 +259,7 @@
   /* ---------- Arranque de tests ---------- */
 
   function preguntasSeleccionadas() {
-    const sel = new Set(guardado.seleccion);
-    return temas.filter((t) => sel.has(t.id)).flatMap((t) => t.preguntas);
+    return temas.filter((t) => !guardado.excluidos.includes(t.id)).flatMap((t) => t.preguntas);
   }
 
   // Prioriza preguntas nunca vistas o falladas para repartir el estudio
@@ -284,7 +288,7 @@
       pool = preguntasSeleccionadas(); n = Math.min(aj.num, pool.length); nombre = "Examen";
       if (aj.tiempo) limite = n * SEG_POR_PREGUNTA;
     } else if (modo === "simulacro") {
-      pool = temas.flatMap((t) => t.preguntas); n = Math.min(100, pool.length); nombre = "Simulacro";
+      pool = temas.flatMap((t) => t.preguntas); n = Math.min(PREGUNTAS_EXAMEN, pool.length); nombre = "Simulacro";
       limite = n * SEG_POR_PREGUNTA; penalizar = true;
     } else if (modo === "fallos") {
       pool = guardado.fallos.map((id) => preguntasPorId.get(id)).filter(Boolean); n = pool.length; nombre = "Repaso de fallos";
@@ -560,8 +564,8 @@
       case "anterior": if (sesion.actual > 0) { sesion.actual--; vistaPregunta(); } return;
       case "entregar": return entregar();
       case "terminar": return sesion.items.some((x) => x.corregida) ? entregar(true) : salir();
-      case "sel-todos": guardado.seleccion = temas.map((t) => t.id); persistir(); return vistaInicio();
-      case "sel-ninguno": guardado.seleccion = []; persistir(); return vistaInicio();
+      case "sel-todos": guardado.excluidos = []; persistir(); return vistaInicio();
+      case "sel-ninguno": guardado.excluidos = temas.map((t) => t.id); persistir(); return vistaInicio();
       case "borrar": {
         const ok = await confirmar("¿Borrar todo el progreso?", "Se eliminarán estadísticas, fallos pendientes e historial de este dispositivo.", "Borrar");
         if (ok) { guardado.stats = {}; guardado.fallos = []; guardado.historial = []; persistir(); vistaInicio(); }
