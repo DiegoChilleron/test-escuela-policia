@@ -19,7 +19,9 @@
   // su simulacro, sus fallos y su historial
   const NOMBRE_CORTO = {
     "Aplicaciones Informáticas I": "Informática",
-    "Policía, Sociedad y Victimología I": "Policía y Sociedad"
+    "Policía, Sociedad y Victimología I": "Policía y Sociedad",
+    "Deontología e Historia de la Policía Nacional I": "Deontología",
+    "Comunicación y Habilidades Sociales I": "Comunicación"
   };
   const asigDe = (t) => t.asignatura || "General";
   const asignaturas = [...new Set(window.BANCO.temas.map(asigDe))].map((nombre) => ({

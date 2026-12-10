@@ -49,6 +49,22 @@ Policía, Sociedad y Victimología I:
 | UD3 · Sectas destructivas | 61 |
 | UD5 · Victimología, víctimas y policía | 103 |
 
+Deontología e Historia de la Policía Nacional I:
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · Ética y Policía | 43 |
+| UD2 · Derechos Humanos y Policía | 40 |
+| UD3 · Código Deontológico de la Policía Española | 63 |
+
+Comunicación y Habilidades Sociales I:
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · La comunicación en la operativa policial | 86 |
+| UD2 · Gestión del estrés e intervención en crisis | 63 |
+| UD3 · Gestión policial del conflicto | 70 |
+
 Las preguntas salen de las guías de estudio y resúmenes de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
 
 ## Usarla
