@@ -22,7 +22,7 @@
   const PLAN = [
     ["CHS", "Comunicación y Habilidades Sociales I"],
     ["Deontología", "Deontología e Historia de la Policía Nacional I"],
-    ["Investigación"],
+    ["Investigación", "Métodos y Técnicas de Investigación I"],
     ["NADE"],
     ["Científica"],
     ["Penal"],

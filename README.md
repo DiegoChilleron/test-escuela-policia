@@ -48,6 +48,12 @@ Deontología e Historia de la Policía Nacional I:
 | UD2 · Derechos Humanos y Policía | 40 |
 | UD3 · Código Deontológico de la Policía Española | 63 |
 
+Métodos y Técnicas de Investigación I:
+
+| Unidad | Preguntas |
+|---|---|
+| UD2 · La información y la inteligencia (puntos 2, 3 y 4) | 77 |
+
 Aplicaciones Informáticas I:
 
 | Unidad | Preguntas |
@@ -65,7 +71,7 @@ Policía, Sociedad y Victimología I:
 | UD3 · Sectas destructivas | 61 |
 | UD5 · Victimología, víctimas y policía | 103 |
 
-Pendientes de temario: Investigación, NADE (Normativa administrativa y derecho de extranjería), Científica, Penal, Intervención y Tiro. Ya aparecen en el selector como «Pronto».
+Pendientes de temario: NADE (Normativa administrativa y derecho de extranjería), Científica, Penal, Intervención y Tiro. Ya aparecen en el selector como «Pronto».
 
 Las preguntas salen de las guías de estudio y resúmenes de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
 
