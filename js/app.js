@@ -211,6 +211,19 @@
     });
   }
 
+  // Lista de asignaturas para la hoja del inicio: las que aún no tienen preguntas, como «Pronto»
+  function listaAsignaturas(A) {
+    return `<div class="lista-asig">${selector.map((s) => {
+      if (!s.nombre) return `<div class="opcion-asig pronto"><strong>${esc(s.corto)}</strong><small>Pronto</small></div>`;
+      const a = asignaturas.find((x) => x.nombre === s.nombre), activa = a === A, n = preguntasDe(a).length;
+      const etiqueta = a.corto !== a.nombre ? `${a.corto}: ${a.nombre}, ${n} preguntas` : `${a.nombre}, ${n} preguntas`;
+      return `<button type="button" class="opcion-asig${activa ? " activa" : ""}" data-valor="${esc(a.nombre)}" aria-label="${esc(etiqueta)}"${activa ? ' aria-current="true"' : ""}>
+        <strong>${esc(a.corto)}</strong><small>${n} preguntas</small>
+        ${activa ? `<span class="opcion-asig-check">${icono("check")}</span>` : ""}
+      </button>`;
+    }).join("")}</div>`;
+  }
+
   const confirmar = (titulo, texto, aceptar, clase = "") =>
     hoja({ titulo, texto, botones: [{ valor: "no", texto: "Cancelar", clase: "btn-sec" }, { valor: "si", texto: aceptar, clase }] })
       .then((v) => v === "si");
@@ -222,7 +235,6 @@
   let sesion = null;
   let reloj = null;
   let ultimoIndice = -1;
-  let avisoProntoT = null;
 
   function pararReloj() { if (reloj) { clearInterval(reloj); reloj = null; } }
 
@@ -304,15 +316,13 @@
           <span class="etiqueta-no-oficial">No oficial</span>
         </div>
         ${variasAsignaturas ? `
-        <div class="asignaturas" role="group" aria-label="Asignatura">
-          ${selector.map((s) => {
-            if (!s.nombre) return `<button type="button" class="asignatura pronto" data-pronto="${esc(s.corto)}" aria-disabled="true">${esc(s.corto)}<small>Pronto</small></button>`;
-            const a = asignaturas.find((x) => x.nombre === s.nombre);
-            return `<button type="button" class="asignatura${a === A ? " activa" : ""}" data-asignatura="${esc(a.nombre)}" aria-pressed="${a === A}">${esc(a.corto)}<small>${preguntasDe(a).length} preguntas</small></button>`;
-          }).join("")}
-        </div>
-        <p class="aviso-pronto" role="status"></p>` : ""}
-        <p class="portada-asignatura">${esc(A.nombre)}</p>
+        <button type="button" class="cambiar-asignatura" aria-haspopup="dialog">
+          <span class="cambiar-asignatura-texto">
+            <small>Asignatura</small>
+            <strong>${esc(A.nombre)}</strong>
+          </span>
+          <span class="cambiar-asignatura-boton">Cambiar${icono("der")}</span>
+        </button>` : `<p class="portada-asignatura">${esc(A.nombre)}</p>`}
         <h1>Prepara tu examen</h1>
 
         <div class="resumen">
@@ -435,31 +445,20 @@
       if (abierto) $app.querySelector(".ajustes").open = true;
       window.scrollTo(0, y);
     };
-    // Fila deslizable de asignaturas: la elegida queda centrada
-    const centrarAsignatura = (desde) => {
-      const fila = $app.querySelector(".asignaturas"), act = fila?.querySelector(".activa");
-      if (!act) return;
-      const destino = act.offsetLeft - (fila.clientWidth - act.offsetWidth) / 2;
-      if (desde == null) { fila.scrollLeft = destino; return; }
-      fila.scrollLeft = desde;
-      fila.scrollTo({ left: destino, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    };
-    centrarAsignatura();
-    $app.querySelectorAll("[data-asignatura]").forEach((b) => b.addEventListener("click", () => {
-      if (guardado.asignatura === b.dataset.asignatura) return;
-      const desde = $app.querySelector(".asignaturas").scrollLeft;
-      guardado.asignatura = b.dataset.asignatura;
-      persistir();
-      repintar();
-      centrarAsignatura(desde);
-      $app.querySelector(`[data-asignatura="${CSS.escape(guardado.asignatura)}"]`)?.focus({ preventScroll: true });
-    }));
-    $app.querySelectorAll("[data-pronto]").forEach((b) => b.addEventListener("click", () => {
-      const aviso = $app.querySelector(".aviso-pronto");
-      aviso.textContent = `${b.dataset.pronto}: aún no hay preguntas. Aparecerán cuando llegue su temario.`;
-      clearTimeout(avisoProntoT);
-      avisoProntoT = setTimeout(() => { aviso.textContent = ""; }, 4000);
-    }));
+    $app.querySelector(".cambiar-asignatura")?.addEventListener("click", async () => {
+      const abierta = hoja({ titulo: "Asignatura", html: listaAsignaturas(A) });
+      // Si la elegida queda abajo, se muestra centrada al abrir
+      const caja = $hoja.querySelector(".hoja-caja"), act = caja.querySelector(".opcion-asig.activa");
+      if (act) caja.scrollTop = act.getBoundingClientRect().top - caja.getBoundingClientRect().top - (caja.clientHeight - act.offsetHeight) / 2;
+      const v = await abierta;
+      if (v && v !== A.nombre && asignaturas.some((a) => a.nombre === v)) {
+        guardado.asignatura = v;
+        persistir();
+        vistaInicio();
+        window.scrollTo(0, 0);
+      }
+      $app.querySelector(".cambiar-asignatura")?.focus({ preventScroll: true });
+    });
     $app.querySelectorAll("[data-tema]").forEach((cb) => cb.addEventListener("change", () => {
       guardado.excluidos = [...$app.querySelectorAll("[data-tema]:not(:checked)")].map((x) => x.dataset.tema);
       persistir();
