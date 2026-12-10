@@ -47,6 +47,7 @@ Policía, Sociedad y Victimología I:
 | UD1 · Cultura y desviación social | 70 |
 | UD2 · Movimientos juveniles y grupos violentos | 98 |
 | UD3 · Sectas destructivas | 61 |
+| UD5 · Victimología, víctimas y policía | 103 |
 
 Las preguntas salen de las guías de estudio y resúmenes de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
 
