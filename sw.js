@@ -1,9 +1,10 @@
 // Uso sin conexión: primero la red (para tener siempre las últimas preguntas)
 // y, si no hay conexión, la última copia guardada.
-const CACHE = "test-enp-v2";
+const CACHE = "test-enp-v3";
 const ARCHIVOS = [
   "./", "index.html", "css/styles.css", "js/app.js",
   "data/registro.js", "data/tema-02-argos.js", "data/tema-03-objetos.js", "data/tema-04-orion.js",
+  "data/psv1-ud1-cultura.js", "data/psv1-ud2-juveniles.js", "data/psv1-ud3-sectas.js",
   "fonts/atkinson-next.woff2", "fonts/bricolage.woff2",
   "img/icono.svg", "img/icono-180.png", "img/icono-192.png", "manifest.webmanifest"
 ];

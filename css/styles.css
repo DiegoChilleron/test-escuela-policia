@@ -174,6 +174,19 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
   padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .25); color: rgba(255, 255, 255, .75);
 }
+.asignaturas {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 20px; padding: 4px;
+  border-radius: 14px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.asignatura {
+  min-height: 44px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent;
+  color: rgba(255, 255, 255, .8); font: inherit; font-weight: 700; font-size: .95rem; line-height: 1.15;
+  cursor: pointer; transition: background .15s, color .15s; -webkit-tap-highlight-color: transparent;
+}
+.asignatura.activa { background: var(--ambar); color: #1a1405; box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .6); }
+.asignatura:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (hover: hover) { .asignatura:not(.activa):hover { color: #fff; background: rgba(255, 255, 255, .08); } }
+.asignaturas + .portada-asignatura { margin-top: 18px; }
 .portada-asignatura {
   margin-top: 26px; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ambar);
 }

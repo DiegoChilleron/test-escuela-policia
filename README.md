@@ -7,7 +7,7 @@ Aplicación web para preparar con tests los exámenes del curso de la Escuela Na
 Sigue el formato de las pruebas oficiales de la Escala Básica:
 
 - Preguntas con **3 opciones** y una sola correcta.
-- Simulacros de **30 preguntas**, como el examen de Aplicaciones Informáticas I, a **30 segundos por pregunta** (el ritmo de la oposición: 100 preguntas en 50 minutos).
+- Simulacros de **30 preguntas** por asignatura, como el examen de Aplicaciones Informáticas I, a **30 segundos por pregunta** (el ritmo de la oposición: 100 preguntas en 50 minutos).
 - Corrección con penalización: **[A − E/(n−1)] × 10 / P**. Con 3 opciones, cada error resta medio acierto. Las preguntas en blanco no restan.
 
 ## Modos
@@ -16,8 +16,10 @@ Sigue el formato de las pruebas oficiales de la Escala Básica:
 |---|---|
 | Practicar | Corrige al momento y muestra la explicación y el artículo de referencia. |
 | Examen | Número de preguntas configurable, con tiempo y penalización opcionales. Prioriza preguntas no vistas o falladas. |
-| Simulacro de examen | 30 preguntas de todas las unidades en 15 minutos, con penalización. |
+| Simulacro de examen | 30 preguntas de todas las unidades de la asignatura en 15 minutos, con penalización. |
 | Repasar fallos | Preguntas falladas. Salen de la lista al acertarlas dos veces seguidas. |
+
+En el inicio se elige la asignatura: cada una tiene sus unidades, su simulacro, sus fallos y su historial.
 
 El progreso se guarda en el `localStorage` del navegador, solo en ese dispositivo.
 
@@ -38,7 +40,15 @@ Aplicaciones Informáticas I:
 | UD3 · Objetos de interés policial | 52 |
 | UD4 · Orion | 95 |
 
-Las preguntas salen de las guías de estudio de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
+Policía, Sociedad y Victimología I:
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · Cultura y desviación social | 70 |
+| UD2 · Movimientos juveniles y grupos violentos | 98 |
+| UD3 · Sectas destructivas | 61 |
+
+Las preguntas salen de las guías de estudio y resúmenes de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
 
 ## Usarla
 
@@ -46,7 +56,8 @@ Es HTML, CSS y JavaScript sin dependencias ni compilación. Las tipografías (At
 
 ## Añadir preguntas
 
-1. Crea `data/tema-XX-nombre.js` siguiendo el formato descrito en `data/registro.js`.
-2. Añade su `<script>` en `index.html`, debajo de `data/registro.js`.
+1. Crea un archivo en `data/` siguiendo el formato descrito en `data/registro.js`. El campo `asignatura` decide en qué asignatura aparece.
+2. Añade su `<script>` en `index.html`, debajo de `data/registro.js`, y su ruta en la lista de `sw.js` para que funcione sin conexión.
+3. Si es una asignatura nueva, añade su nombre corto en `NOMBRE_CORTO` (`js/app.js`).
 
 Los `id` de temas y preguntas deben ser únicos y no cambiar, porque el progreso se guarda por `id`. Si un tema tiene errores de formato, se avisa en la consola del navegador.

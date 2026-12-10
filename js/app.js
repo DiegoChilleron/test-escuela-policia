@@ -15,8 +15,20 @@
   const temas = [...window.BANCO.temas].sort((x, y) => (x.numero ?? 0) - (y.numero ?? 0));
   const preguntasPorId = new Map();
   temas.forEach((t) => t.preguntas.forEach((p) => preguntasPorId.set(p.id, p)));
-  const totalBanco = preguntasPorId.size;
-  const asignaturas = [...new Set(temas.map((t) => t.asignatura || "General"))];
+  // Asignaturas en el orden en que se cargan sus archivos; cada una tiene sus unidades,
+  // su simulacro, sus fallos y su historial
+  const NOMBRE_CORTO = {
+    "Aplicaciones Informáticas I": "Informática",
+    "Policía, Sociedad y Victimología I": "Policía y Sociedad"
+  };
+  const asigDe = (t) => t.asignatura || "General";
+  const asignaturas = [...new Set(window.BANCO.temas.map(asigDe))].map((nombre) => ({
+    nombre,
+    corto: NOMBRE_CORTO[nombre] || nombre,
+    temas: temas.filter((t) => asigDe(t) === nombre)
+  }));
+  const asignaturaDePregunta = new Map();
+  temas.forEach((t) => t.preguntas.forEach((p) => asignaturaDePregunta.set(p.id, asigDe(t))));
 
   /* =========================================================
      Persistencia
@@ -30,6 +42,7 @@
       fallos: [],       // ids pendientes de repasar
       historial: [],    // últimos exámenes
       excluidos: [],    // temas desmarcados (los nuevos entran marcados)
+      asignatura: null, // asignatura elegida en el inicio
       ajustes: { num: PREGUNTAS_EXAMEN, tiempo: true, penalizar: true, barajarOpciones: true }
     };
     try {
@@ -38,11 +51,16 @@
       const r = { ...base, ...d, ajustes: { ...base.ajustes, ...(d.ajustes || {}) } };
       if (!OPCIONES_NUM.includes(r.ajustes.num)) r.ajustes.num = PREGUNTAS_EXAMEN;
       delete r.seleccion;
+      // El historial anterior a las asignaturas es todo de la primera
+      r.historial.forEach((h) => { if (!h.asignatura) h.asignatura = asignaturas[0]?.nombre; });
       return r;
     } catch {
       return base;
     }
   }
+
+  const asignaturaActual = () => asignaturas.find((a) => a.nombre === guardado.asignatura) || asignaturas[0];
+  const preguntasDe = (a) => a.temas.flatMap((t) => t.preguntas);
 
   function persistir() {
     try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch { /* modo privado */ }
@@ -249,14 +267,20 @@
     document.body.dataset.vista = "inicio";
 
     const aj = guardado.ajustes;
-    const sel = temas.filter((t) => !guardado.excluidos.includes(t.id));
+    const A = asignaturaActual();
+    const temasA = A.temas;
+    const totalA = preguntasDe(A).length;
+    const sel = temasA.filter((t) => !guardado.excluidos.includes(t.id));
     const totalSel = sel.reduce((n, t) => n + t.preguntas.length, 0);
-    const fallosValidos = guardado.fallos.filter((id) => preguntasPorId.has(id));
-    const global = dominio([...preguntasPorId.values()]);
-    const ultima = guardado.historial[0];
+    const fallosValidos = guardado.fallos.filter((id) => asignaturaDePregunta.get(id) === A.nombre);
+    const global = dominio(preguntasDe(A));
+    const historialA = guardado.historial.filter((h) => h.asignatura === A.nombre);
+    const ultima = historialA[0];
     const pendiente = sesionGuardada();
     const nExamen = Math.min(aj.num, totalSel);
-    const nSimulacro = Math.min(PREGUNTAS_EXAMEN, totalBanco);
+    const nSimulacro = Math.min(PREGUNTAS_EXAMEN, totalA);
+    const variasAsignaturas = asignaturas.length > 1;
+    const corto = (nombre) => (asignaturas.find((a) => a.nombre === nombre) || {}).corto;
 
     $app.innerHTML = `
       <header class="portada">
@@ -264,7 +288,11 @@
           <span class="marca"><img src="img/icono.svg" alt="" width="28" height="28">Test ENP</span>
           <span class="etiqueta-no-oficial">No oficial</span>
         </div>
-        <p class="portada-asignatura">${esc(asignaturas.join(" · "))}</p>
+        ${variasAsignaturas ? `
+        <div class="asignaturas" role="group" aria-label="Asignatura">
+          ${asignaturas.map((a) => `<button type="button" class="asignatura${a === A ? " activa" : ""}" data-asignatura="${esc(a.nombre)}" aria-pressed="${a === A}">${esc(a.corto)}</button>`).join("")}
+        </div>` : ""}
+        <p class="portada-asignatura">${esc(A.nombre)}</p>
         <h1>Prepara tu examen</h1>
 
         <div class="resumen">
@@ -286,12 +314,12 @@
           <span class="continuar-ico">${icono("play")}</span>
           <span class="continuar-texto">
             <b>Continuar ${esc(pendiente.nombre.toLowerCase())}</b>
-            <small>Pregunta ${pendiente.actual + 1} de ${pendiente.items.length}${pendiente.limite ? " · el tiempo sigue corriendo" : ""}</small>
+            <small>${variasAsignaturas && corto(pendiente.asignatura) ? `${esc(corto(pendiente.asignatura))} · ` : ""}Pregunta ${pendiente.actual + 1} de ${pendiente.items.length}${pendiente.limite ? " · el tiempo sigue corriendo" : ""}</small>
           </span>
           ${icono("der", "continuar-flecha")}
         </button>` : ""}
 
-        <button class="cta entra" data-accion="simulacro" ${totalBanco ? "" : "disabled"}>
+        <button class="cta entra" data-accion="simulacro" ${totalA ? "" : "disabled"}>
           <span class="cta-eyebrow">${icono("diana")} Simulacro de examen</span>
           <span class="cta-titulo">${nSimulacro} preguntas<br>en ${fmtMin(nSimulacro * SEG_POR_PREGUNTA)}</span>
           <span class="cta-pie"><span>Todas las unidades, cada fallo resta ½</span><span class="cta-flecha">${icono("flecha")}</span></span>
@@ -319,10 +347,10 @@
         <section class="seccion entra">
           <div class="seccion-cab">
             <h2>Unidades</h2>
-            <span class="seccion-meta">${sel.length}/${temas.length} activas · ${totalSel} preguntas</span>
+            <span class="seccion-meta">${sel.length}/${temasA.length} activas · ${totalSel} preguntas</span>
           </div>
           <ul class="unidades">
-            ${temas.map((t) => {
+            ${temasA.map((t) => {
               const d = dominio(t.preguntas);
               const on = !guardado.excluidos.includes(t.id);
               return `
@@ -360,11 +388,11 @@
           </div>
         </details>
 
-        ${guardado.historial.length ? `
+        ${historialA.length ? `
         <section class="seccion entra">
           <div class="seccion-cab"><h2>Últimos exámenes</h2></div>
           <ul class="historial">
-            ${guardado.historial.slice(0, 8).map((h) => `
+            ${historialA.slice(0, 8).map((h) => `
               <li>
                 <span class="historial-info"><b>${esc(h.modo)}</b><small>${fmtFecha(h.fecha)} · ${h.aciertos} bien · ${h.errores} mal · ${h.blancos} en blanco</small></span>
                 <span class="pildora ${h.nota >= 5 ? "ok" : "ko"}">${fmtNotaCorta(h.nota)}</span>
@@ -387,6 +415,13 @@
       if (abierto) $app.querySelector(".ajustes").open = true;
       window.scrollTo(0, y);
     };
+    $app.querySelectorAll("[data-asignatura]").forEach((b) => b.addEventListener("click", () => {
+      if (guardado.asignatura === b.dataset.asignatura) return;
+      guardado.asignatura = b.dataset.asignatura;
+      persistir();
+      repintar();
+      $app.querySelector(`[data-asignatura="${CSS.escape(guardado.asignatura)}"]`)?.focus();
+    }));
     $app.querySelectorAll("[data-tema]").forEach((cb) => cb.addEventListener("change", () => {
       guardado.excluidos = [...$app.querySelectorAll("[data-tema]:not(:checked)")].map((x) => x.dataset.tema);
       persistir();
@@ -405,7 +440,7 @@
      ========================================================= */
 
   const preguntasSeleccionadas = () =>
-    temas.filter((t) => !guardado.excluidos.includes(t.id)).flatMap((t) => t.preguntas);
+    asignaturaActual().temas.filter((t) => !guardado.excluidos.includes(t.id)).flatMap((t) => t.preguntas);
 
   // Prioriza preguntas nunca vistas o falladas para repartir el estudio
   function elegir(pool, n) {
@@ -427,6 +462,7 @@
     if (sesionGuardada() && !(await confirmar("Tienes un test sin terminar", "Si empiezas otro, se descartará el que tenías a medias.", "Empezar nuevo"))) return;
 
     const aj = guardado.ajustes;
+    const A = asignaturaActual();
     let pool, n, limite = null, penalizar = aj.penalizar, nombre;
 
     if (modo === "practicar") {
@@ -435,16 +471,17 @@
       pool = preguntasSeleccionadas(); n = Math.min(aj.num, pool.length); nombre = "Examen";
       if (aj.tiempo) limite = n * SEG_POR_PREGUNTA;
     } else if (modo === "simulacro") {
-      pool = temas.flatMap((t) => t.preguntas); n = Math.min(PREGUNTAS_EXAMEN, pool.length); nombre = "Simulacro";
+      pool = preguntasDe(A); n = Math.min(PREGUNTAS_EXAMEN, pool.length); nombre = "Simulacro";
       limite = n * SEG_POR_PREGUNTA; penalizar = true;
     } else if (modo === "fallos") {
-      pool = guardado.fallos.map((id) => preguntasPorId.get(id)).filter(Boolean); n = pool.length; nombre = "Repaso de fallos";
+      pool = guardado.fallos.filter((id) => asignaturaDePregunta.get(id) === A.nombre).map((id) => preguntasPorId.get(id)); n = pool.length; nombre = "Repaso de fallos";
     }
     if (!pool || !pool.length) return;
 
     const elegidas = modo === "practicar" || modo === "fallos" ? barajar(pool).slice(0, n) : elegir(pool, n);
     sesion = {
       modo, nombre, penalizar,
+      asignatura: A.nombre,
       practica: modo === "practicar" || modo === "fallos",
       items: elegidas.map((p) => prepararPregunta(p, aj.barajarOpciones)),
       actual: 0,
@@ -461,6 +498,7 @@
     const s = sesionGuardada();
     if (!s) return vistaInicio();
     sesion = s;
+    if (s.asignatura && asignaturas.some((a) => a.nombre === s.asignatura)) { guardado.asignatura = s.asignatura; persistir(); }
     if (sesion.limite && restante() <= 0) return entregar(true);
     arrancarReloj();
     vistaPregunta();
@@ -650,7 +688,7 @@
     const r = calcular(sesion);
     if (!sesion.practica) {
       guardado.historial.unshift({
-        fecha: sesion.fin, modo: sesion.nombre, nota: r.nota,
+        fecha: sesion.fin, modo: sesion.nombre, nota: r.nota, asignatura: sesion.asignatura || asignaturaActual().nombre,
         aciertos: r.aciertos, errores: r.errores, blancos: r.blancos, total: r.total
       });
       guardado.historial = guardado.historial.slice(0, 50);
