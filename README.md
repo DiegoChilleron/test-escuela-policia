@@ -60,6 +60,8 @@ Normativa Administrativa y Derecho de Extranjería I (NADE):
 | Unidad | Preguntas |
 |---|---|
 | UD1 · Estructura y provisión de puestos de trabajo | 135 |
+| UD2 · Derechos funcionariales, jornada y régimen disciplinario | 168 |
+| UD3 · LOPSC (sin Seguridad Privada, tachada en el temario) | 87 |
 
 Aplicaciones Informáticas I:
 
