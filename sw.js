@@ -1,6 +1,6 @@
 // Uso sin conexión: primero la red (para tener siempre las últimas preguntas)
 // y, si no hay conexión, la última copia guardada.
-const CACHE = "test-enp-v11";
+const CACHE = "test-enp-v12";
 const ARCHIVOS = [
   "./", "index.html", "css/styles.css", "js/app.js",
   "data/registro.js", "data/tema-02-argos.js", "data/tema-03-objetos.js", "data/tema-04-orion.js",
@@ -11,6 +11,11 @@ const ARCHIVOS = [
   "data/nade1-ud1-estructura.js", "data/nade1-ud2-derechos.js", "data/nade1-ud3-lopsc.js",
   "data/pp1-ud1-parte-general.js", "data/pp1-ud2-eximentes.js", "data/pp1-ud3-proceso.js",
   "data/pp1-ud4-detencion.js", "data/pp1-ud5-libertad.js", "data/pp1-ud6-investigacion.js",
+  "data/pc1-ud1-fundamentos.js", "data/pc1-ud2-dactiloscopia.js",
+  "data/tpi1-ud1-autoproteccion.js", "data/tpi1-ud2-unidades.js", "data/tpi1-ud3-cimacc.js",
+  "data/tpi1-ud4-patrullaje.js", "data/tpi1-ud7-custodia.js",
+  "data/taf1-ud1-seguridad.js", "data/taf1-ud2-disparo.js", "data/taf1-ud5-pistola.js",
+  "data/taf1-ud6-escopeta.js", "data/taf1-ud8-interrupciones.js", "data/taf1-ud11-estres.js",
   "fonts/atkinson-next.woff2", "fonts/bricolage.woff2",
   "img/icono.svg", "img/icono-180.png", "img/icono-192.png", "manifest.webmanifest"
 ];

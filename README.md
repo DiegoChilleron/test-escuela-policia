@@ -63,6 +63,13 @@ Normativa Administrativa y Derecho de Extranjería I (NADE):
 | UD2 · Derechos funcionariales, jornada y régimen disciplinario | 168 |
 | UD3 · LOPSC (sin Seguridad Privada, tachada en el temario) | 87 |
 
+Policía Científica:
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · Fundamentos y estructura de Policía Científica | 97 |
+| UD2 · Identificación policial, dactiloscopia y reseña | 96 |
+
 Práctica Penal y Procesal I (sin las partes tachadas en el temario):
 
 | Unidad | Preguntas |
@@ -73,6 +80,27 @@ Práctica Penal y Procesal I (sin las partes tachadas en el temario):
 | UD4 · La detención | 119 |
 | UD5 · Delitos contra la libertad ambulatoria | 50 |
 | UD6 · Actuaciones policiales de investigación | 119 |
+
+Técnicas de Prevención e Intervención I:
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · Autoprotección | 63 |
+| UD2 · Seguridad Ciudadana y unidades operativas | 43 |
+| UD3 · CIMACC 091 y radiocomunicaciones | 74 |
+| UD4 · El patrullaje policial. GAC y GOR | 37 |
+| UD7 · Traslado y custodia de personas privadas de libertad | 69 |
+
+Técnicas y Tácticas Policiales con Armas de Fuego I (Tiro):
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · Normas de seguridad con armas de fuego | 32 |
+| UD2 · Técnicas de disparo (sin la introducción, tachada en el temario) | 15 |
+| UD5 · La pistola HK USP Compact | 25 |
+| UD6 · La escopeta policial | 16 |
+| UD8 · Interrupciones | 21 |
+| UD11 · Estrés en la iniciación al manejo de armas | 9 |
 
 Aplicaciones Informáticas I:
 
@@ -91,7 +119,7 @@ Policía, Sociedad y Victimología I:
 | UD3 · Sectas destructivas | 61 |
 | UD5 · Victimología, víctimas y policía | 103 |
 
-Pendientes de temario: Científica, Intervención y Tiro. Ya aparecen en el selector como «Pronto».
+Las ocho asignaturas del curso tienen ya preguntas. Las unidades que faltan se añadirán cuando llegue su temario.
 
 Las preguntas salen de las guías de estudio y resúmenes de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
 

@@ -24,10 +24,10 @@
     ["Deontología", "Deontología e Historia de la Policía Nacional I"],
     ["Investigación", "Métodos y Técnicas de Investigación I"],
     ["NADE", "Normativa Administrativa y Derecho de Extranjería I"],
-    ["Científica"],
+    ["Científica", "Policía Científica"],
     ["Penal", "Práctica Penal y Procesal I"],
-    ["Intervención"],
-    ["Tiro"],
+    ["Intervención", "Técnicas de Prevención e Intervención I"],
+    ["Tiro", "Técnicas y Tácticas Policiales con Armas de Fuego I"],
     ["Informática", "Aplicaciones Informáticas I"],
     ["Policía y Sociedad", "Policía, Sociedad y Victimología I"]
   ];
