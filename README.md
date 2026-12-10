@@ -52,6 +52,7 @@ Métodos y Técnicas de Investigación I:
 
 | Unidad | Preguntas |
 |---|---|
+| UD1 · Estructura orgánica y metodología de la investigación policial (puntos 1, 2 y 5) | 234 |
 | UD2 · La información y la inteligencia (puntos 2, 3 y 4) | 77 |
 | UD4 · Vigilancias y seguimientos. Entradas y registros | 148 |
 
