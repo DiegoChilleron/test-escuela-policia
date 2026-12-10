@@ -15,19 +15,31 @@
   const temas = [...window.BANCO.temas].sort((x, y) => (x.numero ?? 0) - (y.numero ?? 0));
   const preguntasPorId = new Map();
   temas.forEach((t) => t.preguntas.forEach((p) => preguntasPorId.set(p.id, p)));
-  // Asignaturas en el orden en que se cargan sus archivos; cada una tiene sus unidades,
-  // su simulacro, sus fallos y su historial
-  const NOMBRE_CORTO = {
-    "Aplicaciones Informáticas I": "Informática",
-    "Policía, Sociedad y Victimología I": "Policía y Sociedad",
-    "Deontología e Historia de la Policía Nacional I": "Deontología",
-    "Comunicación y Habilidades Sociales I": "Comunicación"
-  };
+  // Orden del selector de asignaturas: [nombre corto, nombre de la asignatura en los datos].
+  // Las que aún no tienen preguntas salen como «Pronto»; una asignatura con preguntas que no
+  // esté aquí aparece al final con su nombre completo. Cada asignatura tiene sus unidades,
+  // su simulacro, sus fallos y su historial.
+  const PLAN = [
+    ["CHS", "Comunicación y Habilidades Sociales I"],
+    ["Deontología", "Deontología e Historia de la Policía Nacional I"],
+    ["Investigación"],
+    ["NADE"],
+    ["Científica"],
+    ["Penal"],
+    ["Intervención"],
+    ["Tiro"],
+    ["Informática", "Aplicaciones Informáticas I"],
+    ["Policía y Sociedad", "Policía, Sociedad y Victimología I"]
+  ];
   const asigDe = (t) => t.asignatura || "General";
-  const asignaturas = [...new Set(window.BANCO.temas.map(asigDe))].map((nombre) => ({
-    nombre,
-    corto: NOMBRE_CORTO[nombre] || nombre,
-    temas: temas.filter((t) => asigDe(t) === nombre)
+  const conPreguntas = new Set(window.BANCO.temas.map(asigDe));
+  const selector = [
+    ...PLAN.map(([corto, nombre]) => ({ corto, nombre: conPreguntas.has(nombre) ? nombre : null })),
+    ...[...conPreguntas].filter((n) => !PLAN.some(([, nombre]) => nombre === n)).map((nombre) => ({ corto: nombre, nombre }))
+  ];
+  const asignaturas = selector.filter((s) => s.nombre).map((s) => ({
+    ...s,
+    temas: temas.filter((t) => asigDe(t) === s.nombre)
   }));
   const asignaturaDePregunta = new Map();
   temas.forEach((t) => t.preguntas.forEach((p) => asignaturaDePregunta.set(p.id, asigDe(t))));
@@ -53,8 +65,8 @@
       const r = { ...base, ...d, ajustes: { ...base.ajustes, ...(d.ajustes || {}) } };
       if (!OPCIONES_NUM.includes(r.ajustes.num)) r.ajustes.num = PREGUNTAS_EXAMEN;
       delete r.seleccion;
-      // El historial anterior a las asignaturas es todo de la primera
-      r.historial.forEach((h) => { if (!h.asignatura) h.asignatura = asignaturas[0]?.nombre; });
+      // El historial anterior a las asignaturas es todo de Informática, la primera que hubo
+      r.historial.forEach((h) => { if (!h.asignatura) h.asignatura = "Aplicaciones Informáticas I"; });
       return r;
     } catch {
       return base;
@@ -210,6 +222,7 @@
   let sesion = null;
   let reloj = null;
   let ultimoIndice = -1;
+  let avisoProntoT = null;
 
   function pararReloj() { if (reloj) { clearInterval(reloj); reloj = null; } }
 
@@ -292,8 +305,13 @@
         </div>
         ${variasAsignaturas ? `
         <div class="asignaturas" role="group" aria-label="Asignatura">
-          ${asignaturas.map((a) => `<button type="button" class="asignatura${a === A ? " activa" : ""}" data-asignatura="${esc(a.nombre)}" aria-pressed="${a === A}">${esc(a.corto)}</button>`).join("")}
-        </div>` : ""}
+          ${selector.map((s) => {
+            if (!s.nombre) return `<button type="button" class="asignatura pronto" data-pronto="${esc(s.corto)}" aria-disabled="true">${esc(s.corto)}<small>Pronto</small></button>`;
+            const a = asignaturas.find((x) => x.nombre === s.nombre);
+            return `<button type="button" class="asignatura${a === A ? " activa" : ""}" data-asignatura="${esc(a.nombre)}" aria-pressed="${a === A}">${esc(a.corto)}<small>${preguntasDe(a).length} preguntas</small></button>`;
+          }).join("")}
+        </div>
+        <p class="aviso-pronto" role="status"></p>` : ""}
         <p class="portada-asignatura">${esc(A.nombre)}</p>
         <h1>Prepara tu examen</h1>
 
@@ -417,12 +435,30 @@
       if (abierto) $app.querySelector(".ajustes").open = true;
       window.scrollTo(0, y);
     };
+    // Fila deslizable de asignaturas: la elegida queda centrada
+    const centrarAsignatura = (desde) => {
+      const fila = $app.querySelector(".asignaturas"), act = fila?.querySelector(".activa");
+      if (!act) return;
+      const destino = act.offsetLeft - (fila.clientWidth - act.offsetWidth) / 2;
+      if (desde == null) { fila.scrollLeft = destino; return; }
+      fila.scrollLeft = desde;
+      fila.scrollTo({ left: destino, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    centrarAsignatura();
     $app.querySelectorAll("[data-asignatura]").forEach((b) => b.addEventListener("click", () => {
       if (guardado.asignatura === b.dataset.asignatura) return;
+      const desde = $app.querySelector(".asignaturas").scrollLeft;
       guardado.asignatura = b.dataset.asignatura;
       persistir();
       repintar();
-      $app.querySelector(`[data-asignatura="${CSS.escape(guardado.asignatura)}"]`)?.focus();
+      centrarAsignatura(desde);
+      $app.querySelector(`[data-asignatura="${CSS.escape(guardado.asignatura)}"]`)?.focus({ preventScroll: true });
+    }));
+    $app.querySelectorAll("[data-pronto]").forEach((b) => b.addEventListener("click", () => {
+      const aviso = $app.querySelector(".aviso-pronto");
+      aviso.textContent = `${b.dataset.pronto}: aún no hay preguntas. Aparecerán cuando llegue su temario.`;
+      clearTimeout(avisoProntoT);
+      avisoProntoT = setTimeout(() => { aviso.textContent = ""; }, 4000);
     }));
     $app.querySelectorAll("[data-tema]").forEach((cb) => cb.addEventListener("change", () => {
       guardado.excluidos = [...$app.querySelectorAll("[data-tema]:not(:checked)")].map((x) => x.dataset.tema);

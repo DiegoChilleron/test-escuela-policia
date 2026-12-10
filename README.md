@@ -32,6 +32,22 @@ El progreso se guarda en el `localStorage` del navegador, solo en ese dispositiv
 
 ## Contenido
 
+Comunicación y Habilidades Sociales I:
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · La comunicación en la operativa policial | 86 |
+| UD2 · Gestión del estrés e intervención en crisis | 63 |
+| UD3 · Gestión policial del conflicto | 70 |
+
+Deontología e Historia de la Policía Nacional I:
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · Ética y Policía | 43 |
+| UD2 · Derechos Humanos y Policía | 40 |
+| UD3 · Código Deontológico de la Policía Española | 63 |
+
 Aplicaciones Informáticas I:
 
 | Unidad | Preguntas |
@@ -49,21 +65,7 @@ Policía, Sociedad y Victimología I:
 | UD3 · Sectas destructivas | 61 |
 | UD5 · Victimología, víctimas y policía | 103 |
 
-Deontología e Historia de la Policía Nacional I:
-
-| Unidad | Preguntas |
-|---|---|
-| UD1 · Ética y Policía | 43 |
-| UD2 · Derechos Humanos y Policía | 40 |
-| UD3 · Código Deontológico de la Policía Española | 63 |
-
-Comunicación y Habilidades Sociales I:
-
-| Unidad | Preguntas |
-|---|---|
-| UD1 · La comunicación en la operativa policial | 86 |
-| UD2 · Gestión del estrés e intervención en crisis | 63 |
-| UD3 · Gestión policial del conflicto | 70 |
+Pendientes de temario: Investigación, NADE (Normativa administrativa y derecho de extranjería), Científica, Penal, Intervención y Tiro. Ya aparecen en el selector como «Pronto».
 
 Las preguntas salen de las guías de estudio y resúmenes de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
 
@@ -75,6 +77,6 @@ Es HTML, CSS y JavaScript sin dependencias ni compilación. Las tipografías (At
 
 1. Crea un archivo en `data/` siguiendo el formato descrito en `data/registro.js`. El campo `asignatura` decide en qué asignatura aparece.
 2. Añade su `<script>` en `index.html`, debajo de `data/registro.js`, y su ruta en la lista de `sw.js` para que funcione sin conexión.
-3. Si es una asignatura nueva, añade su nombre corto en `NOMBRE_CORTO` (`js/app.js`).
+3. Pon el nombre de la asignatura, tal como va en el campo `asignatura`, en su sitio de `PLAN` (`js/app.js`). Esa lista fija el orden del selector y los nombres cortos; las asignaturas sin preguntas aparecen como «Pronto».
 
 Los `id` de temas y preguntas deben ser únicos y no cambiar, porque el progreso se guarda por `id`. Si un tema tiene errores de formato, se avisa en la consola del navegador.

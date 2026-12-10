@@ -2,7 +2,7 @@
  * Registro del banco de preguntas.
  *
  * Cada archivo de data/ (tema-XX-*.js, psv1-udX-*.js...) llama a registrarTema({...}) con esta forma.
- * Las asignaturas aparecen en el inicio en el orden en que se cargan sus archivos en index.html:
+ * El orden de las asignaturas en el inicio y su nombre corto se definen en PLAN (js/app.js):
  *
  * registrarTema({
  *   id: "t01",                       // único y estable: se usa para guardar el progreso
