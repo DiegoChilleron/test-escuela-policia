@@ -63,6 +63,17 @@ Normativa Administrativa y Derecho de Extranjería I (NADE):
 | UD2 · Derechos funcionariales, jornada y régimen disciplinario | 168 |
 | UD3 · LOPSC (sin Seguridad Privada, tachada en el temario) | 87 |
 
+Práctica Penal y Procesal I (sin las partes tachadas en el temario):
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · Introducción a la parte general del Derecho Penal | 137 |
+| UD2 · Eximentes: legítima defensa y cumplimiento de un deber | 61 |
+| UD3 · El proceso penal | 49 |
+| UD4 · La detención | 119 |
+| UD5 · Delitos contra la libertad ambulatoria | 50 |
+| UD6 · Actuaciones policiales de investigación | 119 |
+
 Aplicaciones Informáticas I:
 
 | Unidad | Preguntas |
@@ -80,7 +91,7 @@ Policía, Sociedad y Victimología I:
 | UD3 · Sectas destructivas | 61 |
 | UD5 · Victimología, víctimas y policía | 103 |
 
-Pendientes de temario: Científica, Penal, Intervención y Tiro. Ya aparecen en el selector como «Pronto».
+Pendientes de temario: Científica, Intervención y Tiro. Ya aparecen en el selector como «Pronto».
 
 Las preguntas salen de las guías de estudio y resúmenes de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
 

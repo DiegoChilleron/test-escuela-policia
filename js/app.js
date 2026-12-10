@@ -25,7 +25,7 @@
     ["Investigación", "Métodos y Técnicas de Investigación I"],
     ["NADE", "Normativa Administrativa y Derecho de Extranjería I"],
     ["Científica"],
-    ["Penal"],
+    ["Penal", "Práctica Penal y Procesal I"],
     ["Intervención"],
     ["Tiro"],
     ["Informática", "Aplicaciones Informáticas I"],
@@ -111,7 +111,7 @@
   }
 
   // No se barajan opciones que dependen de su posición ("Todas son correctas", "a) y b)"...)
-  const DEPENDE_ORDEN = /^(ambas|todas|ninguna)\b|anteriores son|[abc]\)\s*y\s*[abc]\)/i;
+  const DEPENDE_ORDEN = /^(ambas|todas|ninguna)\b|(todas|ninguna) (de )?las anteriores|anteriores son|[abc]\)\s*y\s*[abc]\)/i;
 
   function prepararPregunta(p, barajarOpc) {
     let orden = p.opciones.map((_, i) => i);
