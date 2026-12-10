@@ -23,7 +23,7 @@
     ["CHS", "Comunicación y Habilidades Sociales I"],
     ["Deontología", "Deontología e Historia de la Policía Nacional I"],
     ["Investigación", "Métodos y Técnicas de Investigación I"],
-    ["NADE"],
+    ["NADE", "Normativa Administrativa y Derecho de Extranjería I"],
     ["Científica"],
     ["Penal"],
     ["Intervención"],

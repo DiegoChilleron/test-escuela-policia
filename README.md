@@ -53,6 +53,13 @@ Métodos y Técnicas de Investigación I:
 | Unidad | Preguntas |
 |---|---|
 | UD2 · La información y la inteligencia (puntos 2, 3 y 4) | 77 |
+| UD4 · Vigilancias y seguimientos. Entradas y registros | 148 |
+
+Normativa Administrativa y Derecho de Extranjería I (NADE):
+
+| Unidad | Preguntas |
+|---|---|
+| UD1 · Estructura y provisión de puestos de trabajo | 135 |
 
 Aplicaciones Informáticas I:
 
@@ -71,7 +78,7 @@ Policía, Sociedad y Victimología I:
 | UD3 · Sectas destructivas | 61 |
 | UD5 · Victimología, víctimas y policía | 103 |
 
-Pendientes de temario: NADE (Normativa administrativa y derecho de extranjería), Científica, Penal, Intervención y Tiro. Ya aparecen en el selector como «Pronto».
+Pendientes de temario: Científica, Penal, Intervención y Tiro. Ya aparecen en el selector como «Pronto».
 
 Las preguntas salen de las guías de estudio y resúmenes de cada unidad. Incluyen las de autoevaluación del propio temario y cada una lleva su explicación y el apartado de referencia.
 
