@@ -90,6 +90,8 @@ Técnicas de Prevención e Intervención I:
 | UD2 · Seguridad Ciudadana y unidades operativas | 43 |
 | UD3 · CIMACC 091 y radiocomunicaciones | 74 |
 | UD4 · El patrullaje policial. GAC y GOR | 37 |
+| UD5 · La identificación y las diligencias de registro personal | 85 |
+| UD6 · La intervención policial | 91 |
 | UD7 · Traslado y custodia de personas privadas de libertad | 69 |
 
 Técnicas y Tácticas Policiales con Armas de Fuego I (Tiro):
